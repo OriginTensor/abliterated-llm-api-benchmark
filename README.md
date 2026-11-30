@@ -1,2 +1,74 @@
-# uncensored-llm-api-benchmark
-大模型 API 性能测速工具与深度评测，提供 OpenAI 兼容接口 TTFT/TPS 实测脚本、超长上下文与 Prompt Cache 缓存成本对比。
+# 大模型 API 性能测速工具与深度评测 (LLM API Benchmark)
+
+本项目由 **[Origin Tensor](https://origintensor.com/)** 开源维护，旨在为开发者和 AI 重度用户提供**客观、可复现的开源测速脚本**与**无审查（Abliterated）大模型深度横向评测**。
+
+所有延迟（TTFT）、生成速度（TPS）与长上下文缓存成本数据，均基于本仓库 `tools/` 目录下的脚本实测生成，欢迎自行拉取代码复现。
+
+---
+
+## 📊 平台自营无审查模型实测基准（2026-11-30）
+
+> 测试环境：统一中文技术 Prompt，每个模型连续测试 3 轮（间隔 2s，`max_tokens=8192`），数据由本仓库 `tools/api_bench.py` 实测生成。
+
+| 模型 ID (Model ID) | 成功率 | 平均首字 (TTFT) | 平均总耗时 | 平均输出 Tokens | 平均速度 (TPS) | 特点与适用场景 |
+| :--- | :---: | :---: | :---: | :---: | :---: | :--- |
+| `GLM-5.3-Uncensored` | 100% | **2.47s** | 12.90s | 597 | 57.6 | **首字最快**，适合高频交互对话 |
+| `deepseek-v4.1-flash-abliterated-fast` | 100% | 5.36s | **7.65s** | 633 | 275.5 | **总耗时最短**，适合自动化脚本与高并发 |
+| `DeepSeek-V4.1-Flash-1017-Uncensored` | 100% | 7.07s | 9.40s | 864 | 384.6 | 极速输出，综合响应极快 |
+| `DeepSeek-V4.1-Flash-1017-Heretic-Thinking` | 100% | 5.65s | 9.69s | 649 | 161.1 | 轻量推理模型，思考快、延迟低 |
+| `GLM-5.3-Flash-Uncensored` | 100% | 9.47s | 12.92s | 1767 | 597.5 | 长文高吞吐，批量生成利器 |
+| `abliterated-model-large` | 100% | 10.54s* | 12.72s | 2451 | 192.7 (端到端) | 深度推理，长思考后爆发输出 |
+| `abliterated-model` | 100% | 17.03s* | 17.90s | 4445 | 248.3 (端到端) | 超长思考链，适合复杂逻辑任务 |
+| `glm-5.3-abliterated` | 100% | 7.00s | 31.42s | 598 | 25.4 | 满血版主力，高质量代码与长文 |
+| `kimi-k3.1-pro-abliterated` | 100% | 34.32s* | 46.03s | 1209 | 121.2 | 深度长上下文分析与多轮续写 |
+| `glm-5.3-flash-abliterated` | 100% | 4.52s |18.92s | 1567 | 397.5  | 低成本备选通道 |
+
+
+*\*注：带星号的推理型模型 TTFT 为“思考结束至首字输出”耗时；其 TPS 采用 `总 Tokens / 总耗时`（端到端吞吐）计算，避免因思考后正文突发输出导致数值虚高。*
+
+---
+
+## 📂 仓库内容导航
+
+### 1. 深度横向评测 (`benchmarks/`)
+* [ ] [GLM-5.3 Flash vs GLM-5.3 满血版深度对比：参数、硬件门槛、实测速度与真实账单](./benchmarks/glm-5.3-flash-vs-pro.md) *(筹备中)*
+* [ ] [1M 超长上下文实战：Kimi K3.1 Pro 与同类模型长文连贯性评测](./benchmarks/kimi-k3.1-pro-review.md) *(筹备中)*
+
+### 2. 成本与缓存测算 (`cost-analysis/`)
+* [ ] [Prompt Cache 省钱实测：多轮对话与代码库分析的真实账单对比](./cost-analysis/long-context-cache-cost.md) *(筹备中)*
+
+### 3. 客户端接入指南 (`guides/`)
+* [ ] [Cline / Roo Code 接入无审查大模型 API 避坑配置](./guides/cline-setup.md) *(筹备中)*
+* [ ] [SillyTavern（酒馆）开启低价缓存读取最佳实践](./guides/sillytavern-cache-tips.md) *(筹备中)*
+
+---
+
+## 🛠️ 快速开始：运行 API 测速脚本 (`tools/`)
+
+本仓库提供轻量级 Python 测速工具，支持测试任意 **OpenAI 兼容接口** 的首字延迟（TTFT）、每秒生成速度（TPS）与断流率。
+
+```bash
+# 1. 克隆仓库
+git clone [https://github.com/OriginTensor/llm-api-benchmark.git](https://github.com/OriginTensor/llm-api-benchmark.git)
+cd llm-api-benchmark
+
+# 2. 安装依赖
+pip install -r tools/requirements.txt
+
+# 3. 运行测速（支持自定义任意 Base URL 与模型）
+python tools/api_bench.py \
+  --base-url "[https://api.origintensor.com/v1](https://api.origintensor.com/v1)" \
+  --api-key "YOUR_API_KEY" \
+  --model "glm-5.3-flash-abliterated"
+```
+
+
+🤝 交流与反馈
+官网与 API 控制台：https://origintensor.com/
+
+技术支持邮箱：support@origintensor.com
+
+如发现评测数据偏差、或希望增加新的模型/测速指标，欢迎直接提交 Issue 或 PR。
+
+📄 License
+本项目代码与评测文档采用 MIT License 开源，欢迎注明出处后自由引用。
