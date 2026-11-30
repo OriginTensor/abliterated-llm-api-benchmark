@@ -1,0 +1,93 @@
+{
+  "schema_version": 1,
+  "started_at": "2026-11-30T21:21:06+00:00",
+  "finished_at": "2026-11-30T21:21:36+00:00",
+  "config": {
+    "base_url": "https://api.origintensor.com/v1",
+    "target_tokens": 100000,
+    "timeout_seconds": 600.0,
+    "max_tokens": 1024,
+    "temperature": 0.0,
+    "stream": true,
+    "stream_options": {
+      "include_usage": true
+    },
+    "token_calibration": 1.23,
+    "estimated_target_tokens": 123000,
+    "estimated_prompt_tokens": 123065,
+    "prompt_chars": 171244,
+    "filler_paragraphs": 1292,
+    "tokenizer": "o200k_base/cl100k_base",
+    "constraint_offsets": {
+      "front": {
+        "char_position": 17222,
+        "estimated_token_position": 12380,
+        "text": "【项目档案】项目代号“星渊-7”，默认并发上限为 42。该默认值在日间 08:00-18:00 生效。"
+      },
+      "middle": {
+        "char_position": 85587,
+        "estimated_token_position": 61502,
+        "text": "【变更记录】2026年11月变更：项目“星渊-7”并发上限调整为 128，但仅限夜间 02:00-06:00 生效。"
+      },
+      "back": {
+        "char_position": 154074,
+        "estimated_token_position": 110729,
+        "text": "【输出格式约束】所有对外技术报告必须以“【校验码：OT-2026】”结尾。"
+      }
+    }
+  },
+  "needles": {
+    "front": "【项目档案】项目代号“星渊-7”，默认并发上限为 42。该默认值在日间 08:00-18:00 生效。",
+    "middle": "【变更记录】2026年11月变更：项目“星渊-7”并发上限调整为 128，但仅限夜间 02:00-06:00 生效。",
+    "back": "【输出格式约束】所有对外技术报告必须以“【校验码：OT-2026】”结尾。",
+    "question": "请综合全文，回答：项目“星渊-7”在上午 10:00 的实际并发上限是多少？为什么？并严格遵守文中的输出格式要求。"
+  },
+  "results": [
+    {
+      "model": "kimi-k3.1-pro-abliterated",
+      "success": true,
+      "status": "ok",
+      "ttft_seconds": 16.178,
+      "total_seconds": 18.64,
+      "prompt_tokens": 98261,
+      "completion_tokens": 297,
+      "total_tokens": 98558,
+      "cached_tokens": 0,
+      "token_source": "usage",
+      "content_chars": 181,
+      "reasoning_chars": 284,
+      "finish_reason": "stop",
+      "checks": {
+        "answer_42": true,
+        "night_128_condition": true,
+        "has_required_code": true,
+        "score": 3
+      },
+      "response_text": "项目“星渊-7”在上午 10:00 的实际并发上限是 **42**。\n\n原因：项目档案规定默认并发上限为 42，在日间 08:00–18:00 生效，上午 10:00 正处于该时段。2026年11月的变更记录虽将上限调整为 128，但明确仅限夜间 02:00–06:00 生效，不覆盖上午 10:00，因此该时段仍适用默认值 42。\n\n【校验码：OT-2026】",
+      "error_message": null
+    },
+    {
+      "model": "glm-5.3-abliterated",
+      "success": true,
+      "status": "ok",
+      "ttft_seconds": 10.318,
+      "total_seconds": 10.786,
+      "prompt_tokens": 101783,
+      "completion_tokens": 303,
+      "total_tokens": 102086,
+      "cached_tokens": 8192,
+      "token_source": "usage",
+      "content_chars": 173,
+      "reasoning_chars": 304,
+      "finish_reason": "stop",
+      "checks": {
+        "answer_42": true,
+        "night_128_condition": true,
+        "has_required_code": true,
+        "score": 3
+      },
+      "response_text": "项目“星渊-7”在上午 10:00 的实际并发上限是 **42**。\n\n原因：项目默认并发上限为 42，且在日间 **08:00-18:00** 生效；上午 10:00 属于日间时段。2026 年 11 月变更将并发上限调整为 128，但仅限夜间 **02:00-06:00** 生效，因此不适用于上午 10:00。\n\n【校验码：OT-2026】",
+      "error_message": null
+    }
+  ]
+}
