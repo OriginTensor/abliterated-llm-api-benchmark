@@ -33,6 +33,7 @@
 ### 1. 深度横向评测 (`benchmarks/`)
 * [ ] [GLM-5.3 Flash vs GLM-5.3 满血版深度对比：参数、硬件门槛、实测速度与真实账单](./benchmarks/glm-5.3-flash-vs-pro.md) 
 * [ ] [1M 超长上下文实战：Kimi K3.1 Pro 与同类模型长文连贯性评测](./benchmarks/kimi-k3.1-pro-review.md) 
+* [ ] [Qwen Abliterated（千问消融版）深度解析：正交化消融原理、本地量化陷阱与 100k+ 长上下文工程实测](./benchmarks/qwen-abliterated-review.md) 
 
 ### 2. 成本与缓存测算 (`cost-analysis/`)
 * [ ] [Prompt Cache 省钱实测：多轮对话与代码库分析的真实账单对比](./cost-analysis/long-context-cache-cost.md) 
