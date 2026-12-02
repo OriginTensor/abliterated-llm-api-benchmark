@@ -34,6 +34,9 @@
 * [ ] [GLM-5.3 Flash vs GLM-5.3 满血版深度对比：参数、硬件门槛、实测速度与真实账单](./benchmarks/glm-5.3-flash-vs-pro.md) 
 * [ ] [1M 超长上下文实战：Kimi K3.1 Pro 与同类模型长文连贯性评测](./benchmarks/kimi-k3.1-pro-review.md) 
 * [ ] [Qwen Abliterated（千问消融版）深度解析：正交化消融原理、本地量化陷阱与 100k+ 长上下文工程实测](./benchmarks/qwen-abliterated-review.md) 
+* [ ] [2026 支持真 ZDR 的消融大模型 API 横评：GLM-5.3 与 Qwen Abliterated 实测](./benchmarks/zdr-abliterated-llm-api-comparison-2026.md) 
+* [ ] [GLM-5.3-Flash vs DeepSeek V4.1 Flash 消融版横评：总分第一为什么在 Agent 上输了](./benchmarks/glm-5-3-flash-vs-deepseek-v4-1-flash-abliterated-benchmark-2026.md) 
+* [ ] [消融模型（Abliterated）真的会"降智"吗？从正交化原理到防早停调参](./benchmarks/does-abliteration-cause-brain-damage-benchmark-and-tuning-guide-2026.md) 
 
 ### 2. 成本与缓存测算 (`cost-analysis/`)
 * [ ] [Prompt Cache 省钱实测：多轮对话与代码库分析的真实账单对比](./cost-analysis/long-context-cache-cost.md) 
@@ -41,20 +44,22 @@
 ### 3. 客户端接入指南 (`guides/`)
 * [ ] [Cline / Roo Code 接入无审查大模型 API 避坑配置](./guides/cline-setup.md) 
 * [ ] [SillyTavern（酒馆）开启低价缓存读取最佳实践](./guides/sillytavern-cache-tips.md) 
+* [ ] [Claude Code / OpenCode / Cline 接入低成本 ZDR API：95% 缓存陷阱与"假无审查"劫持](./guides/coding-agent-zdr-api-prompt-cache-system-prompt-hijack-2026.md) 
+* [ ] [100k+ 上下文 Prompt Cache 为什么总是 0 命中？省钱 75% 与防 524 排障手册](./guides/prompt-cache-zero-hit-and-524-timeout-troubleshooting-2026.md) 
 
 ---
 
 ## Technical Guides & Benchmarks (2026)
 
-Condensed **English technical summaries** of our long-form Chinese guides, kept in `docs/`. Each row links to the full in-depth analysis and real-time RMB pricing on the site.
+中文精简版按主题归入上方 `benchmarks/` 与 `guides/` 分类目录；英文精简版统一收在 `docs/`。两版均为原文的精简重构，并回链站内完整原文与实时人民币价目。
 
-| Document | Topic | Full guide |
-| :--- | :--- | :--- |
-| [`zdr-abliterated-llm-api-comparison-2026.md`](./docs/zdr-abliterated-llm-api-comparison-2026.md) | Which abliterated-model API providers actually honor Zero Data Retention after the 2026 trust crisis — pricing, context limits, retention clauses and cache passthrough. | [Read](https://origintensor.com/guides/zdr-abliterated-llm-api-comparison-2026) |
-| [`glm-5-3-flash-vs-deepseek-v4-1-flash-abliterated-benchmark-2026.md`](./docs/glm-5-3-flash-vs-deepseek-v4-1-flash-abliterated-benchmark-2026.md) | Why the top-scoring abliterated model on a 34-model static leaderboard loses on multi-step agent tasks, plus the 306 GiB memory wall and cached-cost math at 100k context. | [Read](https://origintensor.com/guides/glm-5-3-flash-vs-deepseek-v4-1-flash-abliterated-benchmark-2026) |
-| [`does-abliteration-cause-brain-damage-benchmark-and-tuning-guide-2026.md`](./docs/does-abliteration-cause-brain-damage-benchmark-and-tuning-guide-2026.md) | Generation-1 vs generation-2 abliteration (Projected Abliteration, Heretic), KL divergence from 0.45–1.04 down to 0.16, three measured off-target effects, and an Early EOS tuning manual. | [Read](https://origintensor.com/guides/does-abliteration-cause-brain-damage-benchmark-and-tuning-guide-2026) |
-| [`coding-agent-zdr-api-prompt-cache-system-prompt-hijack-2026.md`](./docs/coding-agent-zdr-api-prompt-cache-system-prompt-hijack-2026.md) | The 93%–96% cache-read economics of coding agents, how "fake uncensored" relays hijack the System Prompt and destroy tool schemas, and a 30-second sentinel probe. | [Read](https://origintensor.com/guides/coding-agent-zdr-api-prompt-cache-system-prompt-hijack-2026) |
-| [`prompt-cache-zero-hit-and-524-timeout-troubleshooting-2026.md`](./docs/prompt-cache-zero-hit-and-524-timeout-troubleshooting-2026.md) | Why prompt cache reports 0 hits at 100k+ context (chained block prefix hashing), the six root causes, and the two-sided fix for `HTTP 524` on non-streaming requests. | [Read](https://origintensor.com/guides/prompt-cache-zero-hit-and-524-timeout-troubleshooting-2026) |
+| 主题 | 中文版 | English | 完整原文 |
+| :--- | :--- | :--- | :--- |
+| 2026 真 ZDR 消融模型 API 横评 | [中文](./benchmarks/zdr-abliterated-llm-api-comparison-2026.md) | [English](./docs/zdr-abliterated-llm-api-comparison-2026.md) | [Read](https://origintensor.com/guides/zdr-abliterated-llm-api-comparison-2026) |
+| GLM-5.3-Flash vs DeepSeek V4.1 Flash 消融版横评 | [中文](./benchmarks/glm-5-3-flash-vs-deepseek-v4-1-flash-abliterated-benchmark-2026.md) | [English](./docs/glm-5-3-flash-vs-deepseek-v4-1-flash-abliterated-benchmark-2026.md) | [Read](https://origintensor.com/guides/glm-5-3-flash-vs-deepseek-v4-1-flash-abliterated-benchmark-2026) |
+| 消融模型真的会"降智"吗 | [中文](./benchmarks/does-abliteration-cause-brain-damage-benchmark-and-tuning-guide-2026.md) | [English](./docs/does-abliteration-cause-brain-damage-benchmark-and-tuning-guide-2026.md) | [Read](https://origintensor.com/guides/does-abliteration-cause-brain-damage-benchmark-and-tuning-guide-2026) |
+| Coding Agent 接入低成本 ZDR API | [中文](./guides/coding-agent-zdr-api-prompt-cache-system-prompt-hijack-2026.md) | [English](./docs/coding-agent-zdr-api-prompt-cache-system-prompt-hijack-2026.md) | [Read](https://origintensor.com/guides/coding-agent-zdr-api-prompt-cache-system-prompt-hijack-2026) |
+| Prompt Cache 0 命中与 HTTP 524 排障 | [中文](./guides/prompt-cache-zero-hit-and-524-timeout-troubleshooting-2026.md) | [English](./docs/prompt-cache-zero-hit-and-524-timeout-troubleshooting-2026.md) | [Read](https://origintensor.com/guides/prompt-cache-zero-hit-and-524-timeout-troubleshooting-2026) |
 
 ---
 
