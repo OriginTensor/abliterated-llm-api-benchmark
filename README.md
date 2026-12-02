@@ -52,8 +52,8 @@
 git clone https://github.com/OriginTensor/uncensored-llm-api-benchmark.git
 cd uncensored-llm-api-benchmark
 
-# 2. 安装依赖
-pip install -r tools/requirements.txt
+# 2. 安装依赖（用 python -m pip 可避免多 Python 环境下装错解释器）
+python -m pip install -r tools/requirements.txt
 
 # 3. 运行测速（支持自定义任意 Base URL 与模型；多个模型用英文逗号分隔）
 python tools/api_bench.py \
@@ -63,12 +63,14 @@ python tools/api_bench.py \
 ```
 
 
-🤝 交流与反馈
+## 🤝 交流与反馈
+
 官网与 API 控制台：https://origintensor.com/
 
 技术支持邮箱：support@origintensor.com
 
 如发现评测数据偏差、或希望增加新的模型/测速指标，欢迎直接提交 Issue 或 PR。
 
-📄 License
+## 📄 License
+
 本项目代码与评测文档采用 MIT License 开源，欢迎注明出处后自由引用。
