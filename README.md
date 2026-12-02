@@ -44,6 +44,20 @@
 
 ---
 
+## Technical Guides & Benchmarks (2026)
+
+Condensed **English technical summaries** of our long-form Chinese guides, kept in `docs/`. Each row links to the full in-depth analysis and real-time RMB pricing on the site.
+
+| Document | Topic | Full guide |
+| :--- | :--- | :--- |
+| [`zdr-abliterated-llm-api-comparison-2026.md`](./docs/zdr-abliterated-llm-api-comparison-2026.md) | Which abliterated-model API providers actually honor Zero Data Retention after the 2026 trust crisis — pricing, context limits, retention clauses and cache passthrough. | [Read](https://origintensor.com/guides/zdr-abliterated-llm-api-comparison-2026) |
+| [`glm-5-3-flash-vs-deepseek-v4-1-flash-abliterated-benchmark-2026.md`](./docs/glm-5-3-flash-vs-deepseek-v4-1-flash-abliterated-benchmark-2026.md) | Why the top-scoring abliterated model on a 34-model static leaderboard loses on multi-step agent tasks, plus the 306 GiB memory wall and cached-cost math at 100k context. | [Read](https://origintensor.com/guides/glm-5-3-flash-vs-deepseek-v4-1-flash-abliterated-benchmark-2026) |
+| [`does-abliteration-cause-brain-damage-benchmark-and-tuning-guide-2026.md`](./docs/does-abliteration-cause-brain-damage-benchmark-and-tuning-guide-2026.md) | Generation-1 vs generation-2 abliteration (Projected Abliteration, Heretic), KL divergence from 0.45–1.04 down to 0.16, three measured off-target effects, and an Early EOS tuning manual. | [Read](https://origintensor.com/guides/does-abliteration-cause-brain-damage-benchmark-and-tuning-guide-2026) |
+| [`coding-agent-zdr-api-prompt-cache-system-prompt-hijack-2026.md`](./docs/coding-agent-zdr-api-prompt-cache-system-prompt-hijack-2026.md) | The 93%–96% cache-read economics of coding agents, how "fake uncensored" relays hijack the System Prompt and destroy tool schemas, and a 30-second sentinel probe. | [Read](https://origintensor.com/guides/coding-agent-zdr-api-prompt-cache-system-prompt-hijack-2026) |
+| [`prompt-cache-zero-hit-and-524-timeout-troubleshooting-2026.md`](./docs/prompt-cache-zero-hit-and-524-timeout-troubleshooting-2026.md) | Why prompt cache reports 0 hits at 100k+ context (chained block prefix hashing), the six root causes, and the two-sided fix for `HTTP 524` on non-streaming requests. | [Read](https://origintensor.com/guides/prompt-cache-zero-hit-and-524-timeout-troubleshooting-2026) |
+
+---
+
 ## 🛠️ 快速开始：运行 API 测速脚本 (`tools/`)
 
 本仓库提供轻量级 Python 测速工具，支持测试任意 **OpenAI 兼容接口** 的首字延迟（TTFT）、每秒生成速度（TPS）与断流率。
