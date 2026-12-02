@@ -49,17 +49,17 @@
 
 ```bash
 # 1. 克隆仓库
-git clone [https://github.com/OriginTensor/llm-api-benchmark.git](https://github.com/OriginTensor/llm-api-benchmark.git)
-cd llm-api-benchmark
+git clone https://github.com/OriginTensor/uncensored-llm-api-benchmark.git
+cd uncensored-llm-api-benchmark
 
 # 2. 安装依赖
 pip install -r tools/requirements.txt
 
-# 3. 运行测速（支持自定义任意 Base URL 与模型）
+# 3. 运行测速（支持自定义任意 Base URL 与模型；多个模型用英文逗号分隔）
 python tools/api_bench.py \
-  --base-url "[https://api.origintensor.com/v1](https://api.origintensor.com/v1)" \
+  --base-url "https://api.origintensor.com/v1" \
   --api-key "YOUR_API_KEY" \
-  --model "glm-5.3-flash-abliterated"
+  --models "glm-5.3-flash-abliterated"
 ```
 
 
