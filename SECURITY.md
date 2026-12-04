@@ -2,7 +2,7 @@
 
 > 语言 / Language：**中文** | [English](./docs/security-en.md)
 
-OriginTensor（`https://origintensor.com`）采用无状态、**严格零数据留存（ZDR, Zero Data Retention）**流式推理网关，并为 `-private` 机密计算模型提供公开可验签的 **Intel TDX 硬件级可信执行环境（TEE）**远程证明。
+OriginTensor（`https://origintensor.com`）采用无状态、**严格零数据留存（ZDR, Zero Data Retention）** 流式推理网关，并为 `-private` 机密计算模型提供公开可验签的 **Intel TDX 硬件级可信执行环境（TEE）** 远程证明。
 
 ---
 
@@ -23,7 +23,7 @@ OriginTensor（`https://origintensor.com`）采用无状态、**严格零数据�
 
 | 数据类别 | 磁盘持久化存储 | 处理范围与技术边界 |
 | :--- | :---: | :--- |
-| **对话与补全正文**（`messages`、`system`、`tools`、图片输入、`reasoning_content`、输出文本） | **0 Byte** | 仅在易失性内存中瞬时流式透传，绝不写入磁盘、绝不用于模型训练；用户控制台「调用日志」同样不存储、不展示任何历史聊天正文。 |
+| **对话与补全正文 **（`messages`、`system`、`tools`、图片输入、`reasoning_content`、输出文本） | **0 Byte** | 仅在易失性内存中瞬时流式透传，绝不写入磁盘、绝不用于模型训练；用户控制台「调用日志」同样不存储、不展示任何历史聊天正文。 |
 | **边缘反向代理日志** | **仅脱敏元数据** | 仅记录用于防攻击与可用性排障的 HTTP 状态码与路径；强制剔除 `Authorization`、Cookie 与 URL `token`/`code` 参数，绝不采集请求体或响应体。 |
 | **计费对账账本** | **仅记数值字段** | 仅留存时间戳、模型 ID、`prompt_tokens`、`cached_tokens`、`completion_tokens`、耗时与扣费金额，用于透明按量核账。 |
 

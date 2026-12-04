@@ -39,10 +39,10 @@ OriginTensor 提供**无审查大模型 API** 与**无审查生图模型**标准
 | `deepseek-v4.1-flash-abliterated-fast` | 1M / 943.72K | FP8 · 305 tok/s · ZDR 零留存 | ¥1.20 | ¥0.25 | ¥4.50 | **SillyTavern 酒馆超长剧情**、免越狱高频对话；118K 实测命中后单轮约 ¥0.032 |
 | `GLM-5.3-Flash-Uncensored` | 1M / 32K | ZDR · 原生去对齐 | ¥1.20 | ¥0.60 | ¥3.67 | **极速低价高频 Agent** 与批量任务，260+ tok/s 吐字 |
 | `GLM-5.3-Uncensored` | 1M / 128K | ZDR · 原生去对齐 | ¥10.01 | ¥2.50 | ¥20.01 | **无审查长篇创作**、复杂世界观与深度工程 |
-| `amazon-ergo-1.0` | 1M / 128K | ZDR · 原厂对齐 | ¥8.00 | **¥0.24**（97% 折扣） | ¥24.01 | **Claude Code 长代码库多轮排障**；99.88% 缓存命中，`max_tokens` 必须设为 **16384** 防思考截断 |
+| `amazon-ergo-1.0` | 1M / 128K | ZDR · 原厂对齐 | ¥8.00 | **¥0.24 **（97% 折扣） | ¥24.01 | **Claude Code 长代码库多轮排障**；99.88% 缓存命中，`max_tokens` 必须设为 **16384** 防思考截断 |
 | `glm-5.3` | 1M / 128K | ZDR · 原厂对齐 | ¥6.60 | ¥2.20 | ¥12.11 | **单轮高难并发代码**与全栈主力，稳定且高性价比 |
 
-> 🎨 **需要无审查生图模型？** 站内同步托管 **44 款开源无审查生图模型**（Flux 2 / SDXL / Pony XL / Animagine 4.0 / WAI Illustrious / RealVisXL / Seedream 2K），免本地显卡与 ComfyUI 运维，512px 低至 **¥0.045/张**、1024px 仅 **¥0.068/张** 👉 查看 [2027 无审查生图模型 API 指南与画风速查表](https://origintensor.com/guides/uncensored-ai-image-api)。
+> 🎨 **需要无审查生图模型？** 站内同步托管 **44 款开源无审查生图模型 **（Flux 2 / SDXL / Pony XL / Animagine 4.0 / WAI Illustrious / RealVisXL / Seedream 2K），免本地显卡与 ComfyUI 运维，512px 低至 **¥0.045/张**、1024px 仅 **¥0.068/张** 👉 查看 [2027 无审查生图模型 API 指南与画风速查表](https://origintensor.com/guides/uncensored-ai-image-api)。
 
 ## 30 秒接入
 
