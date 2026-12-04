@@ -1,0 +1,127 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="380" viewBox="0 0 1280 380" role="img" aria-label="OriginTensor Uncensored LLM API Benchmark">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#06080f"/>
+      <stop offset="55%" stop-color="#0b1020"/>
+      <stop offset="100%" stop-color="#090d1a"/>
+    </linearGradient>
+    <radialGradient id="glowCyan" cx="18%" cy="15%" r="52%">
+      <stop offset="0%" stop-color="#22d3ee" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#22d3ee" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowIndigo" cx="86%" cy="72%" r="48%">
+      <stop offset="0%" stop-color="#6366f1" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#6366f1" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="brandGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#22d3ee"/>
+      <stop offset="100%" stop-color="#6366f1"/>
+    </linearGradient>
+    <linearGradient id="accentLine" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#22d3ee"/>
+      <stop offset="50%" stop-color="#6366f1"/>
+      <stop offset="100%" stop-color="#34d399"/>
+    </linearGradient>
+    <linearGradient id="titleGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="70%" stop-color="#e0f2fe"/>
+      <stop offset="100%" stop-color="#67e8f9"/>
+    </linearGradient>
+    <pattern id="gridPat" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#94a3b8" stroke-opacity="0.07" stroke-width="1"/>
+    </pattern>
+    <clipPath id="cardClip">
+      <rect x="0" y="0" width="1280" height="380" rx="18"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#cardClip)">
+    <!-- Base dark background + grid + ambient glows -->
+    <rect x="0" y="0" width="1280" height="380" fill="url(#bgGrad)"/>
+    <rect x="0" y="0" width="1280" height="380" fill="url(#gridPat)"/>
+    <rect x="0" y="0" width="1280" height="380" fill="url(#glowCyan)"/>
+    <rect x="0" y="0" width="1280" height="380" fill="url(#glowIndigo)"/>
+
+    <!-- Subtle decorative geometric accents -->
+    <circle cx="1165" cy="65" r="95" fill="none" stroke="#22d3ee" stroke-opacity="0.09" stroke-width="1"/>
+    <circle cx="1165" cy="65" r="145" fill="none" stroke="#6366f1" stroke-opacity="0.07" stroke-width="1"/>
+
+    <!-- Top & bottom gradient edge highlights -->
+    <rect x="0" y="0" width="1280" height="3" fill="url(#accentLine)" opacity="0.9"/>
+    <rect x="0" y="377" width="1280" height="3" fill="url(#accentLine)" opacity="0.85"/>
+
+    <!-- Brand Mark + OriginTensor -->
+    <g transform="translate(64, 48)">
+      <rect x="0" y="0" width="46" height="46" rx="11" fill="url(#brandGrad)"/>
+      <path d="M23 9.5l4.9 10.2 10.2 4.9-10.2 4.9L23 39.7l-4.9-10.2-10.2-4.9 10.2-4.9z" fill="#ffffff"/>
+      <text x="62" y="35" fill="url(#titleGrad)" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="36" font-weight="800" letter-spacing="-0.5">OriginTensor</text>
+      <rect x="308" y="8" width="154" height="30" rx="15" fill="#22d3ee" fill-opacity="0.12" stroke="#22d3ee" stroke-opacity="0.45" stroke-width="1"/>
+      <text x="385" y="28" text-anchor="middle" fill="#67e8f9" font-family="'JetBrains Mono', ui-monospace, Consolas, monospace" font-size="12.5" font-weight="700" letter-spacing="0.6">OPEN BENCHMARK</text>
+    </g>
+
+    <!-- Primary Headline -->
+    <text x="64" y="154" fill="#f8fafc" font-family="'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="34" font-weight="700">无审查大模型 API 实测基准与开源验真工具</text>
+
+    <!-- Subtitle -->
+    <text x="64" y="196" fill="#94a3b8" font-family="'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="17" font-weight="400">原生去对齐权重 · OpenAI &amp; Anthropic /v1/messages 双协议直连 · 人民币小额按量起充</text>
+
+    <!-- 4 Crisp Feature Pills -->
+    <g transform="translate(64, 228)" font-family="'JetBrains Mono', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13.5" font-weight="600">
+      <rect x="0" y="0" width="144" height="36" rx="18" fill="#22d3ee" fill-opacity="0.12" stroke="#22d3ee" stroke-opacity="0.45" stroke-width="1"/>
+      <text x="72" y="23" text-anchor="middle" fill="#67e8f9">1M CONTEXT</text>
+
+      <rect x="158" y="0" width="166" height="36" rx="18" fill="#10b981" fill-opacity="0.12" stroke="#34d399" stroke-opacity="0.45" stroke-width="1"/>
+      <text x="241" y="23" text-anchor="middle" fill="#6ee7b7">ZDR 零数据留存</text>
+
+      <rect x="338" y="0" width="196" height="36" rx="18" fill="#6366f1" fill-opacity="0.16" stroke="#818cf8" stroke-opacity="0.5" stroke-width="1"/>
+      <text x="436" y="23" text-anchor="middle" fill="#c7d2fe">97% PROMPT CACHE</text>
+
+      <rect x="548" y="0" width="174" height="36" rx="18" fill="#f59e0b" fill-opacity="0.12" stroke="#fbbf24" stroke-opacity="0.45" stroke-width="1"/>
+      <text x="635" y="23" text-anchor="middle" fill="#fde68a">44 款无审查生图</text>
+    </g>
+
+    <!-- Bottom Domain & Meta Bar -->
+    <g transform="translate(64, 326)" font-family="'JetBrains Mono', ui-monospace, Consolas, monospace" font-size="14.5">
+      <circle cx="6" cy="-5" r="4.5" fill="#34d399"/>
+      <text x="20" y="0" fill="#67e8f9" font-weight="600">origintensor.com</text>
+      <text x="184" y="0" fill="#475569">·</text>
+      <text x="204" y="0" fill="#cbd5e1">api.origintensor.com/v1</text>
+      <text x="432" y="0" fill="#475569">·</text>
+      <text x="452" y="0" fill="#94a3b8">288 Models · MIT License</text>
+    </g>
+
+    <!-- Right-side Floating Benchmark Telemetry Card -->
+    <g transform="translate(888, 56)">
+      <rect x="0" y="0" width="332" height="268" rx="16" fill="#0f1526" fill-opacity="0.92" stroke="#38bdf8" stroke-opacity="0.28" stroke-width="1"/>
+      <rect x="18" y="18" width="8" height="8" rx="4" fill="#34d399"/>
+      <text x="34" y="26" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, Consolas, monospace" font-size="11.5" font-weight="600" letter-spacing="0.5">LIVE BENCHMARK SNAPSHOT</text>
+      <line x1="18" y1="42" x2="314" y2="42" stroke="#ffffff" stroke-opacity="0.08" stroke-width="1"/>
+
+      <!-- Metric 1 -->
+      <text x="18" y="70" fill="#cbd5e1" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13">120K 长上下文缓存命中率</text>
+      <text x="314" y="70" text-anchor="end" fill="#6ee7b7" font-family="'JetBrains Mono', ui-monospace, Consolas, monospace" font-size="15" font-weight="700">99.2%</text>
+      <rect x="18" y="80" width="296" height="7" rx="3.5" fill="#1e293b"/>
+      <rect x="18" y="80" width="292" height="7" rx="3.5" fill="#34d399"/>
+
+      <!-- Metric 2 -->
+      <text x="18" y="124" fill="#cbd5e1" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13">Amazon Ergo 缓存读折扣</text>
+      <text x="314" y="124" text-anchor="end" fill="#67e8f9" font-family="'JetBrains Mono', ui-monospace, Consolas, monospace" font-size="15" font-weight="700">-97% (¥0.24)</text>
+      <rect x="18" y="134" width="296" height="7" rx="3.5" fill="#1e293b"/>
+      <rect x="18" y="134" width="286" height="7" rx="3.5" fill="url(#brandGrad)"/>
+
+      <!-- Metric 3 -->
+      <text x="18" y="178" fill="#cbd5e1" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13">酒馆 120K 实测单轮成本</text>
+      <text x="314" y="178" text-anchor="end" fill="#fde68a" font-family="'JetBrains Mono', ui-monospace, Consolas, monospace" font-size="15" font-weight="700">¥0.032 / 轮</text>
+      <rect x="18" y="188" width="296" height="7" rx="3.5" fill="#1e293b"/>
+      <rect x="18" y="188" width="240" height="7" rx="3.5" fill="#818cf8"/>
+
+      <!-- Card Footer -->
+      <line x1="18" y1="218" x2="314" y2="218" stroke="#ffffff" stroke-opacity="0.08" stroke-width="1"/>
+      <text x="18" y="244" fill="#64748b" font-family="'JetBrains Mono', ui-monospace, Consolas, monospace" font-size="11.5">Zero-Dep Python Scripts Included</text>
+      <text x="314" y="244" text-anchor="end" fill="#67e8f9" font-family="'JetBrains Mono', ui-monospace, Consolas, monospace" font-size="11.5" font-weight="700">v1.0</text>
+    </g>
+
+    <!-- Outer Subtle Border -->
+    <rect x="0.5" y="0.5" width="1279" height="379" rx="18" fill="none" stroke="#ffffff" stroke-opacity="0.12" stroke-width="1"/>
+  </g>
+</svg>

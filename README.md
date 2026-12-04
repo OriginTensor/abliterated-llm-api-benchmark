@@ -1,8 +1,34 @@
-# 无审查大模型 API 推荐与 ZDR 零数据留存评测 | Uncensored LLM API Benchmark
+<div align="center">
+  <a href="https://origintensor.com/" target="_blank">
+    <img src="./assets/banner.svg" alt="OriginTensor 无审查大模型 API 实测基准与开源验真工具" width="100%" />
+  </a>
 
-OriginTensor 提供**无审查大模型 API**与**无审查生图模型**入口，人民币小额按量起充、无需高门槛盲充；全系严选 **ZDR 零数据留存**，支持 OpenAI 与 Anthropic `/v1/messages` 双协议直连，并全额透传 **Prompt Cache 缓存透传**折扣、不额外加收缓存写费。本仓库用可复现的开源脚本与真实账单，帮助开发者自选**无审查大模型推荐**、验证缓存透传并避开隐藏思考截断。
+  <h1>OriginTensor · 无审查大模型 API 推荐与 ZDR 零数据留存实测</h1>
 
-[官网与控制台](https://origintensor.com/) · [288 款实时价目表](https://origintensor.com/pricing) · [Prompt Cache 账单计算器](https://origintensor.com/tools/llm-cache-cost-calculator) · [官方指南库](https://origintensor.com/guides)
+  <p>
+    <strong>原生去对齐开源权重 · OpenAI &amp; Anthropic <code>/v1/messages</code> 双协议直连 · 1:1 全额透传 Prompt Cache</strong><br/>
+    人民币小额按量起充（无需高门槛盲充）· 余额永久有效 · 全系严选 ZDR 零数据留存
+  </p>
+
+  <p>
+    <a href="https://origintensor.com/"><img src="https://img.shields.io/badge/官网与控制台-origintensor.com-0891b2?style=for-the-badge" alt="官网与控制台" /></a>
+    <a href="https://origintensor.com/pricing"><img src="https://img.shields.io/badge/实时价目表-288%20款开源模型-4f46e5?style=for-the-badge" alt="288 款实时价目表" /></a>
+    <a href="https://origintensor.com/tools/llm-cache-cost-calculator"><img src="https://img.shields.io/badge/Prompt%20Cache-在线账单计算器-059669?style=for-the-badge" alt="在线账单计算器" /></a>
+    <a href="https://origintensor.com/guides/uncensored-ai-image-api"><img src="https://img.shields.io/badge/无审查生图模型-44%20款%20¥0.045起-d97706?style=for-the-badge" alt="44 款无审查生图模型" /></a>
+    <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-334155?style=for-the-badge" alt="MIT License" /></a>
+  </p>
+
+  <p>
+    <a href="https://origintensor.com/guides/uncensored-open-llm-api">2027 无审查大模型 API 指南</a> ·
+    <a href="https://origintensor.com/guides/model-comparison-2026">30 秒无审查大模型推荐表</a> ·
+    <a href="https://origintensor.com/benchmarks">公开实测基准中心</a> ·
+    <a href="https://origintensor.com/guides">48 篇实战指南库</a>
+  </p>
+</div>
+
+---
+
+OriginTensor 提供**无审查大模型 API** 与**无审查生图模型**标准接口，支持人民币小额按量起充（无需 \$50 等海外高门槛盲充）；全系严选 **ZDR 零数据留存**，支持 OpenAI 与 Anthropic `/v1/messages` 双协议直连，并全额透传 **Prompt Cache 缓存透传**折扣、不额外加收缓存写费。本仓库用可复现的零依赖开源脚本与脱敏真实账单，帮助开发者快速完成**无审查大模型推荐**选型、1 分钟自检缓存透传并避开隐藏思考截断。
 
 ## 30 秒场景选型与透明费率表
 
@@ -16,7 +42,7 @@ OriginTensor 提供**无审查大模型 API**与**无审查生图模型**入口�
 | `amazon-ergo-1.0` | 1M / 128K | ZDR · 原厂对齐 | ¥8.00 | **¥0.24**（97% 折扣） | ¥24.01 | **Claude Code 长代码库多轮排障**；99.88% 缓存命中，`max_tokens` 必须设为 **16384** 防思考截断 |
 | `glm-5.3` | 1M / 128K | ZDR · 原厂对齐 | ¥6.60 | ¥2.20 | ¥12.11 | **单轮高难并发代码**与全栈主力，稳定且高性价比 |
 
-需要**无审查生图模型**？查看 [Uncensored AI Image API 指南](https://origintensor.com/guides/uncensored-ai-image-api)。
+> 🎨 **需要无审查生图模型？** 站内同步托管 **44 款开源无审查生图模型**（Flux 2 / SDXL / Pony XL / Animagine 4.0 / WAI Illustrious / RealVisXL / Seedream 2K），免本地显卡与 ComfyUI 运维，512px 低至 **¥0.045/张**、1024px 仅 **¥0.068/张** 👉 查看 [2027 无审查生图模型 API 指南与画风速查表](https://origintensor.com/guides/uncensored-ai-image-api)。
 
 ## 30 秒接入
 
@@ -59,27 +85,27 @@ python scripts/check_ergo_max_tokens.py --protocol openai
 
 ### 1. 深度横向评测 (`benchmarks/`)
 
-* [ ] [Amazon Ergo 1.0 多维度深度实测：97% 缓存暴省、500+ tok/s 爆发与「思考死循环」避坑](./benchmarks/amazon-ergo-1-0-benchmark-review.md) —— **99.88% 缓存命中、Claude Code 原生直连、43K 长上下文捞针全中**，附 `max_tokens=16384` 防思考截断铁律。
-* [ ] [TEE 硬件级机密计算 vs 无状态零留存（ZDR）120K 长上下文实测](./benchmarks/tee-vs-zero-log-120k-benchmark.md) —— 118K 上下文对比 ZDR 高速池（**99.2% 缓存命中、单轮 ¥0.032**）与共享 TEE 节点冷启动延迟。
-* [ ] [GLM-5.3 Flash vs GLM-5.3 满血版深度对比：参数、硬件门槛、实测速度与真实账单](./benchmarks/glm-5.3-flash-vs-pro.md) —— Flash 稳态约 **52 TPS**；满血版 20 轮 100K 对话开启缓存后 **¥20.38 → ¥5.06（-75.2%）**。
-* [ ] [1M 超长上下文实战：Kimi K3.1 Pro 与同类模型长文连贯性评测](./benchmarks/kimi-k3.1-pro-review.md) —— 100K 长文捞针、并发上限检索与跨版本变更干扰测试。
-* [ ] [Qwen Abliterated（千问消融版）深度解析：正交化消融原理、本地量化陷阱与 100k+ 长上下文工程实测](./benchmarks/qwen-abliterated-review.md) —— 正交化公式、FP8/FP4 显存门槛、Early EOS 与长上下文缓存工程。
-* [ ] [2026 支持真 ZDR 的消融大模型 API 横评：GLM-5.3 与 Qwen Abliterated 实测](./benchmarks/zdr-abliterated-llm-api-comparison-2026.md) —— 11 万 Token 生产日志 **¥0.144956 → ¥0.035284（-75.6%）**。
-* [ ] [GLM-5.3-Flash vs DeepSeek V4.1 Flash 消融版横评：总分第一为什么在 Agent 上输了](./benchmarks/glm-5-3-flash-vs-deepseek-v4-1-flash-abliterated-benchmark-2026.md) —— 34 款模型榜单、Agent 任务反转、显存墙与场景选型表。
-* [ ] [消融模型（Abliterated）真的会“降智”吗？从正交化原理到防早停调参](./benchmarks/does-abliteration-cause-brain-damage-benchmark-and-tuning-guide-2026.md) —— 两代消融工艺、KL 散度、脱靶副作用与反早停采样参数。
+- [Amazon Ergo 1.0 多维度深度实测：97% 缓存暴省、500+ tok/s 爆发与「思考死循环」避坑](./benchmarks/amazon-ergo-1-0-benchmark-review.md) —— **99.88% 缓存命中、Claude Code 原生直连、43K 长上下文捞针全中**，附 `max_tokens=16384` 防思考截断铁律。
+- [TEE 硬件级机密计算 vs 无状态零留存（ZDR）120K 长上下文实测](./benchmarks/tee-vs-zero-log-120k-benchmark.md) —— 118K 上下文对比 ZDR 高速池（**99.2% 缓存命中、单轮 ¥0.032**）与共享 TEE 节点冷启动延迟。
+- [GLM-5.3 Flash vs GLM-5.3 满血版深度对比：参数、硬件门槛、实测速度与真实账单](./benchmarks/glm-5.3-flash-vs-pro.md) —— Flash 稳态约 **52 TPS**；满血版 20 轮 100K 对话开启缓存后 **¥20.38 → ¥5.06（-75.2%）**。
+- [1M 超长上下文实战：Kimi K3.1 Pro 与同类模型长文连贯性评测](./benchmarks/kimi-k3.1-pro-review.md) —— 100K 长文捞针、并发上限检索与跨版本变更干扰测试。
+- [Qwen Abliterated（千问消融版）深度解析：正交化消融原理、本地量化陷阱与 100k+ 长上下文工程实测](./benchmarks/qwen-abliterated-review.md) —— 正交化公式、FP8/FP4 显存门槛、Early EOS 与长上下文缓存工程。
+- [真 ZDR 消融大模型 API 横评：GLM-5.3 与 Qwen Abliterated 实测](./benchmarks/zdr-abliterated-llm-api-comparison-2026.md) —— 11 万 Token 生产日志 **¥0.144956 → ¥0.035284（-75.6%）**。
+- [GLM-5.3-Flash vs DeepSeek V4.1 Flash 消融版横评：总分第一为什么在 Agent 上输了](./benchmarks/glm-5-3-flash-vs-deepseek-v4-1-flash-abliterated-benchmark-2026.md) —— 34 款模型榜单、Agent 任务反转、显存墙与场景选型表。
+- [消融模型（Abliterated）真的会“降智”吗？从正交化原理到防早停调参](./benchmarks/does-abliteration-cause-brain-damage-benchmark-and-tuning-guide-2026.md) —— 两代消融工艺、KL 散度、脱靶副作用与反早停采样参数。
 
 ### 2. 成本与缓存测算 (`cost-analysis/`)
 
-* [ ] [Prompt Cache 省钱实测：多轮对话与代码库分析的真实账单对比](./cost-analysis/long-context-cache-cost.md) —— 50 轮长记忆 Flash **¥2.85 → ¥0.94**；30 轮代码库重构满血版 **¥45.85 → ¥13.38**。
+- [Prompt Cache 省钱实测：多轮对话与代码库分析的真实账单对比](./cost-analysis/long-context-cache-cost.md) —— 50 轮长记忆 Flash **¥2.85 → ¥0.94**；30 轮代码库重构满血版 **¥45.85 → ¥13.38**。
 
 ### 3. 客户端接入指南 (`guides/`)
 
-* [ ] [2027 无审查大模型 API / 破甲中转站选购避坑指南](./guides/uncensored-llm-api-selection-guide.md) —— 预设越狱 vs 权重去对齐、5 条硬核验收标准与实时单价矩阵。
-* [ ] [SillyTavern（酒馆）接入 DeepSeek V4.1 原生破甲版：120K 剧情单轮仅 3 分钱实测](./guides/sillytavern-deepseek-v4-1-uncensored-guide.md) —— 118K 实测 **99.2% 缓存命中、单轮 ¥0.032**，附酒馆 30 秒配置速查。
-* [ ] [Cline / Roo Code 接入无审查大模型 API 避坑配置](./guides/cline-setup.md) —— Claude Code、Codex CLI、OpenCode、Cursor 的协议与模型选择。
-* [ ] [SillyTavern（酒馆）开启低价缓存读取最佳实践](./guides/sillytavern-cache-tips.md) —— 固定前缀、头部截断与缓存命中调优。
-* [ ] [Claude Code / OpenCode / Cline 接入低成本 ZDR API：95% 缓存陷阱与“假无审查”劫持](./guides/coding-agent-zdr-api-prompt-cache-system-prompt-hijack-2026.md) —— 11 万 Token **-75.6%** 缓存账单、System Prompt 劫持哨兵与生产 JSON 配置。
-* [ ] [100k+ 上下文 Prompt Cache 为什么总是 0 命中？省钱 75% 与防 524 排障手册](./guides/prompt-cache-zero-hit-and-524-timeout-troubleshooting-2026.md) —— 六大缓存元凶、524 双端修复表与诊断脚本。
+- [2027 无审查大模型 API / 破甲中转站选购避坑指南](./guides/uncensored-llm-api-selection-guide.md) —— 预设越狱 vs 权重去对齐、5 条硬核验收标准与实时单价矩阵。
+- [SillyTavern（酒馆）接入 DeepSeek V4.1 原生破甲版：120K 剧情单轮仅 3 分钱实测](./guides/sillytavern-deepseek-v4-1-uncensored-guide.md) —— 118K 实测 **99.2% 缓存命中、单轮 ¥0.032**，附酒馆 30 秒配置速查。
+- [Cline / Roo Code 接入无审查大模型 API 避坑配置](./guides/cline-setup.md) —— Claude Code、Codex CLI、OpenCode、Cursor 的协议与模型选择。
+- [SillyTavern（酒馆）开启低价缓存读取最佳实践](./guides/sillytavern-cache-tips.md) —— 固定前缀、头部截断与缓存命中调优。
+- [Claude Code / OpenCode / Cline 接入低成本 ZDR API：95% 缓存陷阱与“假无审查”劫持](./guides/coding-agent-zdr-api-prompt-cache-system-prompt-hijack-2026.md) —— 11 万 Token **-75.6%** 缓存账单、System Prompt 劫持哨兵与生产 JSON 配置。
+- [100k+ 上下文 Prompt Cache 为什么总是 0 命中？省钱 75% 与防 524 排障手册](./guides/prompt-cache-zero-hit-and-524-timeout-troubleshooting-2026.md) —— 六大缓存元凶、524 双端修复表与诊断脚本。
 
 ### 4. 英文技术摘要 (`docs/`)
 
