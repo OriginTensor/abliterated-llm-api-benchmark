@@ -125,6 +125,8 @@ python3 scripts/verify_tee_attestation.py --model glm-5.3-uncensored-private
 | TEE 硬件机密计算 vs ZDR 120K 实测 | [中文](./benchmarks/tee-vs-zero-log-120k-benchmark.md) | — | [Read](https://origintensor.com/guides/tee-vs-zero-log-120k-benchmark) |
 | 2027 无审查大模型 API / 破甲中转选购 | [中文](./guides/uncensored-llm-api-selection-guide.md) | — | [Read](https://origintensor.com/guides/uncensored-llm-api-selection-guide) |
 | SillyTavern 接入 DeepSeek V4.1 原生破甲 | [中文](./guides/sillytavern-deepseek-v4-1-uncensored-guide.md) | — | [Read](https://origintensor.com/guides/sillytavern-deepseek-v4-1-uncensored-guide) |
+| 无状态 ZDR 架构与账本 Schema 说明 | [中文](./docs/zdr-architecture.md) | [English](./docs/zdr-architecture-en.md) | [Read](https://origintensor.com/privacy#verifiable-zdr-tee) |
+| 安全策略与 Intel TDX 远程证明规范 | [中文](./SECURITY.md) | [English](./docs/security-en.md) | [Read](https://origintensor.com/.well-known/security.txt) |
 
 ---
 

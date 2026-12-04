@@ -1,5 +1,7 @@
 # OriginTensor 无状态 ZDR 隐私架构与计费账本 Schema 说明
 
+> 语言 / Language：**中文** | [English](./zdr-architecture-en.md)
+
 本文档从纯静态架构视角，说明 OriginTensor（`https://api.origintensor.com/v1`）**严格零数据留存（Zero Data Retention, ZDR）**流式网关的数据链路、日志脱敏规则与计费账本字段设计。
 
 > **披露边界说明**：本文档仅包含静态架构蓝图、脱敏配置逻辑与纯字段类型 Schema，**不包含任何生产日志、真实用户数据、实时并发/流量指标或内网 IP/端口信息**。
@@ -94,7 +96,3 @@ python3 scripts/verify_tee_attestation.py --model glm-5.3-uncensored-private
 
 - **浏览器一键在线验签**：https://origintensor.com/privacy#verifiable-zdr-tee
 - **安全漏洞通报与 RFC 9116 声明**：https://origintensor.com/.well-known/security.txt
-
----
-
-> **English Summary**: OriginTensor's gateway enforces memory-only streaming passthrough (`0 bytes` of prompt/completion persistence), redacts auth headers and query tokens at the edge proxy, stores only numeric token/latency accounting fields in `/api/log/self`, emits `X-OriginTensor-Privacy: zdr-stateless` on `/v1/*`, and provides live nonce-bound Intel TDX hardware attestation via `GET https://api.origintensor.com/v1/tee/attestation`.

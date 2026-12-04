@@ -1,4 +1,6 @@
-# 安全策略与可验证隐私架构（Security Policy & Verifiable Privacy）
+# 安全策略与可验证隐私架构
+
+> 语言 / Language：**中文** | [English](./docs/security-en.md)
 
 OriginTensor（`https://origintensor.com`）采用无状态、**严格零数据留存（ZDR, Zero Data Retention）**流式推理网关，并为 `-private` 机密计算模型提供公开可验签的 **Intel TDX 硬件级可信执行环境（TEE）**远程证明。
 
@@ -43,7 +45,3 @@ python3 scripts/verify_tee_attestation.py --model glm-5.3-uncensored-private
 - `GET /v1/tee/attestation` 通过调用方自行生成的 32 字节随机 Nonce 绑定至 Intel TDX `quote[568:632]`，从密码学上证明底层推理集群运行于经硬件签名的可信飞地之中。
 - OriginTensor 边缘与计费网关执行无状态流式透传（0 Byte 正文落盘），负责 OpenAI / Anthropic `/v1/messages` 双协议兼容与按量结算。
 - 如企业需要物理隔离与独占 GPU 裸机托管，请参阅 https://origintensor.com/compute 。
-
----
-
-> **English Summary**: OriginTensor operates a stateless Zero Data Retention (ZDR) streaming API gateway (`0 bytes` prompt/completion disk storage; billing ledger records numeric token counters only) and exposes a public, nonce-bound Intel TDX hardware attestation endpoint (`GET https://api.origintensor.com/v1/tee/attestation`) covering 12 `-private` models. Report vulnerabilities to `security@origintensor.com` (RFC 9116: `https://origintensor.com/.well-known/security.txt`).
