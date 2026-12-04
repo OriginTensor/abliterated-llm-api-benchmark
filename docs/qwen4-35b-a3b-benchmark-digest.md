@@ -1,8 +1,9 @@
 # Qwen4 35B-A3B Production Benchmark Digest (`qwen4-35b-a3b` / `qwen4-35b-a3b-uncensored`)
 
 > **Benchmark Date**: 2026-12-05 · **Gateway**: `https://api.origintensor.com/v1` (FX `1 USD = ¥6.67`)  
+> **Chinese Digest (GitHub)**: [中文实测摘要（`benchmarks/qwen4-35b-a3b-benchmark-review.md`）](../benchmarks/qwen4-35b-a3b-benchmark-review.md)  
 > **Full Chinese Engineering Review**: [Qwen4 35B-A3B 深度实测报告（OriginTensor 官方指南）](https://origintensor.com/guides/qwen4-35b-a3b-benchmark-review)  
-> **Reproducible Script & Sanitized Raw Dataset**: [`scripts/bench_qwen4_35b_a3b.py`](../scripts/bench_qwen4_35b_a3b.py) | [`benchmarks/data/qwen4-35b-a3b-2026-12-05.json`](./data/qwen4-35b-a3b-2026-12-05.json)
+> **Reproducible Script & Sanitized Raw Dataset**: [`scripts/bench_qwen4_35b_a3b.py`](../scripts/bench_qwen4_35b_a3b.py) | [`benchmarks/data/qwen4-35b-a3b-2026-12-05.json`](../benchmarks/data/qwen4-35b-a3b-2026-12-05.json)
 >
 > *This GitHub document is a condensed, developer-first benchmark digest with raw telemetry and verification scripts. For full narrative analysis and real-time RMB pricing, refer to the [OriginTensor official review](https://origintensor.com/guides/qwen4-35b-a3b-benchmark-review) and [live pricing table](https://origintensor.com/pricing).*
 

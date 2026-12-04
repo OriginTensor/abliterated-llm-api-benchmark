@@ -88,7 +88,7 @@ python3 scripts/verify_tee_attestation.py --model glm-5.3-uncensored-private
 
 ### 1. 深度横向评测 (`benchmarks/`)
 
-- [Qwen4 35B-A3B 生产实测摘要（`qwen4-35b-a3b` / `qwen4-35b-a3b-uncensored`）](./benchmarks/qwen4-35b-a3b-benchmark-digest.md) —— 输入 **¥0.50/1M**、44K 审计日志检索 100% 召回仅 **¥0.022**、缓存命中直降 **77.5%**、Python 限流器 8/8 满分，附 OpenAI `/v1/chat/completions` vs Anthropic `/v1/messages` 工具调用实测与 `NO_ZDR` 隐私边界说明（[可复现脚本](./scripts/bench_qwen4_35b_a3b.py)）。
+- [Qwen4 35B-A3B 生产实测摘要（`qwen4-35b-a3b` / `qwen4-35b-a3b-uncensored`）](./benchmarks/qwen4-35b-a3b-benchmark-review.md) —— 输入 **¥0.50/1M**、44K 审计日志检索 100% 召回仅 **¥0.022**、缓存命中直降 **77.5%**、Python 限流器 8/8 满分，附 OpenAI `/v1/chat/completions` vs Anthropic `/v1/messages` 工具调用实测与 `NO_ZDR` 隐私边界说明（[可复现脚本](./scripts/bench_qwen4_35b_a3b.py)）。
 - [Amazon Ergo 1.0 多维度深度实测：97% 缓存暴省、500+ tok/s 爆发与「思考死循环」避坑](./benchmarks/amazon-ergo-1-0-benchmark-review.md) —— **99.88% 缓存命中、Claude Code 原生直连、43K 长上下文捞针全中**，附 `max_tokens=16384` 防思考截断铁律。
 - [TEE 硬件级机密计算 vs 无状态零留存（ZDR）120K 长上下文实测](./benchmarks/tee-vs-zero-log-120k-benchmark.md) —— 118K 上下文对比 ZDR 高速池（**99.2% 缓存命中、单轮 ¥0.032**）与共享 TEE 节点冷启动延迟。
 - [GLM-5.3 Flash vs GLM-5.3 满血版深度对比：参数、硬件门槛、实测速度与真实账单](./benchmarks/glm-5.3-flash-vs-pro.md) —— Flash 稳态约 **52 TPS**；满血版 20 轮 100K 对话开启缓存后 **¥20.38 → ¥5.06（-75.2%）**。
@@ -122,7 +122,7 @@ python3 scripts/verify_tee_attestation.py --model glm-5.3-uncensored-private
 | 消融模型真的会“降智”吗 | [中文](./benchmarks/does-abliteration-cause-brain-damage-benchmark-and-tuning-guide-2026.md) | [English](./docs/does-abliteration-cause-brain-damage-benchmark-and-tuning-guide-2026.md) | [Read](https://origintensor.com/guides/does-abliteration-cause-brain-damage-benchmark-and-tuning-guide-2026) |
 | Coding Agent 接入低成本 ZDR API | [中文](./guides/coding-agent-zdr-api-prompt-cache-system-prompt-hijack-2026.md) | [English](./docs/coding-agent-zdr-api-prompt-cache-system-prompt-hijack-2026.md) | [Read](https://origintensor.com/guides/coding-agent-zdr-api-prompt-cache-system-prompt-hijack-2026) |
 | Prompt Cache 0 命中与 HTTP 524 排障 | [中文](./guides/prompt-cache-zero-hit-and-524-timeout-troubleshooting-2026.md) | [English](./docs/prompt-cache-zero-hit-and-524-timeout-troubleshooting-2026.md) | [Read](https://origintensor.com/guides/prompt-cache-zero-hit-and-524-timeout-troubleshooting-2026) |
-| Qwen4 35B-A3B 生产实测摘要与脱敏数据 | — | [English Digest](./benchmarks/qwen4-35b-a3b-benchmark-digest.md) | [Read](https://origintensor.com/guides/qwen4-35b-a3b-benchmark-review) |
+| Qwen4 35B-A3B 生产实测摘要与脱敏数据 | [中文](./benchmarks/qwen4-35b-a3b-benchmark-review.md) | [English](./docs/qwen4-35b-a3b-benchmark-digest.md) | [Read](https://origintensor.com/guides/qwen4-35b-a3b-benchmark-review) |
 | Amazon Ergo 1.0 7 维度实测报告 | [中文](./benchmarks/amazon-ergo-1-0-benchmark-review.md) | — | [Read](https://origintensor.com/guides/amazon-ergo-1-0-benchmark-review) |
 | TEE 硬件机密计算 vs ZDR 120K 实测 | [中文](./benchmarks/tee-vs-zero-log-120k-benchmark.md) | — | [Read](https://origintensor.com/guides/tee-vs-zero-log-120k-benchmark) |
 | 2027 无审查大模型 API / 破甲中转选购 | [中文](./guides/uncensored-llm-api-selection-guide.md) | — | [Read](https://origintensor.com/guides/uncensored-llm-api-selection-guide) |
