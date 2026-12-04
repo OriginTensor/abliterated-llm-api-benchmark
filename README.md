@@ -32,6 +32,7 @@
 
 ### 1. 深度横向评测 (`benchmarks/`)
 * [ ] [Amazon Ergo 1.0 多维度深度实测：97% 缓存暴省、500+ tok/s 爆发与「思考死循环」避坑全报告](./benchmarks/amazon-ergo-1-0-benchmark-review.md) —— Amazon Ergo 1.0 实测：99.88% 缓存命中、Claude Code 原生直连、43K 长上下文捞针全中，附「思考截断」与 max_tokens 避坑铁律 
+* [ ] [TEE 硬件级机密计算 vs 无状态零留存（ZDR）120K 长上下文实测对比](./benchmarks/tee-vs-zero-log-120k-benchmark.md) —— 118K 上下文实测对比 ZDR 高速池（99.2% 缓存命中、单轮 ¥0.032）与共享 TEE 节点冷启动延迟 
 * [ ] [GLM-5.3 Flash vs GLM-5.3 满血版深度对比：参数、硬件门槛、实测速度与真实账单](./benchmarks/glm-5.3-flash-vs-pro.md) 
 * [ ] [1M 超长上下文实战：Kimi K3.1 Pro 与同类模型长文连贯性评测](./benchmarks/kimi-k3.1-pro-review.md) 
 * [ ] [Qwen Abliterated（千问消融版）深度解析：正交化消融原理、本地量化陷阱与 100k+ 长上下文工程实测](./benchmarks/qwen-abliterated-review.md) 
@@ -43,6 +44,8 @@
 * [ ] [Prompt Cache 省钱实测：多轮对话与代码库分析的真实账单对比](./cost-analysis/long-context-cache-cost.md) 
 
 ### 3. 客户端接入指南 (`guides/`)
+* [ ] [2026 无限制大模型 API / 破甲中转站选购避坑指南（预设越狱 vs 权重去对齐）](./guides/uncensored-llm-api-selection-guide-2026.md) —— 拆解三类破甲方案底层差异、5 条硬核验收标准与实时单价矩阵 
+* [ ] [SillyTavern（酒馆）接入 DeepSeek V4.1 原生破甲版：120K 剧情单轮仅 3 分钱实测](./guides/sillytavern-deepseek-v4-1-uncensored-guide.md) —— 告别越狱预设降智，附 118K 实测 99.2% 缓存日志与酒馆 30 秒配置速查 
 * [ ] [Cline / Roo Code 接入无审查大模型 API 避坑配置](./guides/cline-setup.md) 
 * [ ] [SillyTavern（酒馆）开启低价缓存读取最佳实践](./guides/sillytavern-cache-tips.md) 
 * [ ] [Claude Code / OpenCode / Cline 接入低成本 ZDR API：95% 缓存陷阱与"假无审查"劫持](./guides/coding-agent-zdr-api-prompt-cache-system-prompt-hijack-2026.md) 
@@ -61,6 +64,10 @@
 | 消融模型真的会"降智"吗 | [中文](./benchmarks/does-abliteration-cause-brain-damage-benchmark-and-tuning-guide-2026.md) | [English](./docs/does-abliteration-cause-brain-damage-benchmark-and-tuning-guide-2026.md) | [Read](https://origintensor.com/guides/does-abliteration-cause-brain-damage-benchmark-and-tuning-guide-2026) |
 | Coding Agent 接入低成本 ZDR API | [中文](./guides/coding-agent-zdr-api-prompt-cache-system-prompt-hijack-2026.md) | [English](./docs/coding-agent-zdr-api-prompt-cache-system-prompt-hijack-2026.md) | [Read](https://origintensor.com/guides/coding-agent-zdr-api-prompt-cache-system-prompt-hijack-2026) |
 | Prompt Cache 0 命中与 HTTP 524 排障 | [中文](./guides/prompt-cache-zero-hit-and-524-timeout-troubleshooting-2026.md) | [English](./docs/prompt-cache-zero-hit-and-524-timeout-troubleshooting-2026.md) | [Read](https://origintensor.com/guides/prompt-cache-zero-hit-and-524-timeout-troubleshooting-2026) |
+| Amazon Ergo 1.0 7 维度实测报告 | [中文](./benchmarks/amazon-ergo-1-0-benchmark-review.md) | — | [Read](https://origintensor.com/guides/amazon-ergo-1-0-benchmark-review) |
+| TEE 硬件机密计算 vs ZDR 120K 实测 | [中文](./benchmarks/tee-vs-zero-log-120k-benchmark.md) | — | [Read](https://origintensor.com/guides/tee-vs-zero-log-120k-benchmark) |
+| 2026 无限制大模型 API / 破甲中转选购 | [中文](./guides/uncensored-llm-api-selection-guide-2026.md) | — | [Read](https://origintensor.com/guides/uncensored-llm-api-selection-guide-2026) |
+| SillyTavern 接入 DeepSeek V4.1 原生破甲 | [中文](./guides/sillytavern-deepseek-v4-1-uncensored-guide.md) | — | [Read](https://origintensor.com/guides/sillytavern-deepseek-v4-1-uncensored-guide) |
 
 ---
 
