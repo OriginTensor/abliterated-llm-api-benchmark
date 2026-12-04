@@ -2,7 +2,7 @@
 
 > 语言 / Language：**中文** | [English](./zdr-architecture-en.md)
 
-本文档从纯静态架构视角，说明 OriginTensor（`https://api.origintensor.com/v1`）** 严格零数据留存（Zero Data Retention, ZDR）** 流式网关的数据链路、日志脱敏规则与计费账本字段设计。
+本文档从纯静态架构视角，说明 OriginTensor（`https://api.origintensor.com/v1`）**严格零数据留存（Zero Data Retention, ZDR）** 流式网关的数据链路、日志脱敏规则与计费账本字段设计。
 
 > **披露边界说明**：本文档仅包含静态架构蓝图、脱敏配置逻辑与纯字段类型 Schema，**不包含任何生产日志、真实用户数据、实时并发/流量指标或内网 IP/端口信息**。
 
