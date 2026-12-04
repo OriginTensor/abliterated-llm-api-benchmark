@@ -68,18 +68,21 @@ API Key 填你的 OriginTensor 密钥；固定设定与角色卡放在 Prompt �
 
 ## 开源自检工具（零第三方依赖）
 
-`scripts/` 下提供两个轻量诊断脚本，仅使用 Python 标准库，帮助验证中转站是否“吞缓存”以及 Ergo 是否被隐藏思考截断。
+`scripts/` 下提供三个轻量诊断与验真脚本，仅使用 Python 标准库，帮助验证中转站是否“吞缓存”、Ergo 是否被隐藏思考截断，以及**实时校验 12 款 `-private` 机密模型的 Intel TDX 硬件远程证明**：
 
 ```bash
 # 1. 连发两轮相同长前缀，打印 cached_tokens、命中率、TTFT 变化与预估省费比例
 export ORIGINTENSOR_API_KEY="YOUR_API_KEY"
-python scripts/verify_prompt_cache.py --model deepseek-v4.1-flash-abliterated-fast
+python3 scripts/verify_prompt_cache.py --model deepseek-v4.1-flash-abliterated-fast
 
 # 2. 对照 max_tokens=4096 与 16384，复现 Ergo 空正文截断并验证恢复（会发起 2 次付费请求）
-python scripts/check_ergo_max_tokens.py --protocol openai
+python3 scripts/check_ergo_max_tokens.py --protocol openai
+
+# 3. 免 API Key 实时生成随机 Nonce，校验 Intel TDX 硬件远程证明与密钥集绑定（12 款 -private 模型）
+python3 scripts/verify_tee_attestation.py --model glm-5.3-uncensored-private
 ```
 
-两个脚本均支持 `--help`；缓存脚本可自定义 `--input-price`、`--cached-price`、`--output-price`，Ergo 脚本也可切换 `--protocol anthropic` 验证原生 `/v1/messages`。
+三个脚本均支持 `--help`；缓存脚本可自定义 `--input-price`、`--cached-price`、`--output-price`，Ergo 脚本支持 `--protocol anthropic`，TEE 验签脚本支持 `--list` 查看全部 12 款支持实时硬件证明的模型（详见 [SECURITY.md](./SECURITY.md) 与 [隐私与可验证架构页](https://origintensor.com/privacy#verifiable-zdr-tee)）。
 
 ## 📂 仓库内容导航
 
