@@ -1,7 +1,8 @@
 # Amazon Ergo 1.0 多维度深度实测：97% 缓存暴省、500+ tok/s 爆发与「思考死循环」避坑全报告
 
 > **实测日期**：2026-12-04 · **测试环境**：OriginTensor（`https://api.origintensor.com/v1` 与 Anthropic 原生 `/v1/messages`）  
-> **线上原文**：[Amazon Ergo 1.0 多维度深度实测](https://origintensor.com/guides/amazon-ergo-1-0-benchmark-review)
+> **线上原文**：[Amazon Ergo 1.0 多维度深度实测](https://origintensor.com/guides/amazon-ergo-1-0-benchmark-review)  
+> **可复现脚本与脱敏原始数据**：[tools/amazon_ergo_bench.py](../tools/amazon_ergo_bench.py) ｜ [Round 1 JSON](./data/amazon-ergo-1.0-round1.json) ｜ [Round 2 JSON](./data/amazon-ergo-1.0-round2.json)
 >
 > 本文为官网归档镜像，最新价格与实时口径以 [OriginTensor 官方指南](https://origintensor.com/guides/amazon-ergo-1-0-benchmark-review) 为准。
 

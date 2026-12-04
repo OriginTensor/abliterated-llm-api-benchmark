@@ -83,12 +83,18 @@ cd uncensored-llm-api-benchmark
 # 2. 安装依赖（用 python -m pip 可避免多 Python 环境下装错解释器）
 python -m pip install -r tools/requirements.txt
 
-# 3. 运行测速（支持自定义任意 Base URL 与模型；多个模型用英文逗号分隔）
+# 3. 运行通用测速（支持自定义任意 Base URL 与模型；多个模型用英文逗号分隔）
 python tools/api_bench.py \
   --base-url "https://api.origintensor.com/v1" \
   --api-key "YOUR_API_KEY" \
   --models "glm-5.3-flash-abliterated"
+
+# 4. 复现 Amazon Ergo 1.0 双协议（OpenAI + Anthropic /v1/messages）与 97% 缓存实测（零第三方依赖）
+export ORIGINTENSOR_API_KEY="YOUR_API_KEY"
+python3 tools/amazon_ergo_bench.py --model amazon-ergo-1.0 --rounds 2 --cache-kb 120
 ```
+
+> 脱敏原始实测 JSON 归档于 `benchmarks/data/`（含 [`amazon-ergo-1.0-round1.json`](./benchmarks/data/amazon-ergo-1.0-round1.json) 与 [`amazon-ergo-1.0-round2.json`](./benchmarks/data/amazon-ergo-1.0-round2.json)）。
 
 
 ## 🤝 交流与反馈
