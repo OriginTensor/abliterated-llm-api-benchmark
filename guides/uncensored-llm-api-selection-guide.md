@@ -1,6 +1,6 @@
-# 2026 无限制大模型 API / 破甲中转站选购避坑指南（预设越狱 vs 权重去对齐）
+# 2027 无限制大模型 API / 破甲中转站选购避坑指南（预设越狱 vs 权重去对齐）
 
-> 📖 **完整中文原文与实时定价**：本文为仓库精简版。完整 5 条硬核验收标准、Python 1 分钟验证脚本与 FAQ 见 [OriginTensor 指南](https://origintensor.com/guides/uncensored-llm-api-selection-guide-2026) ｜ [实时价格](https://origintensor.com/pricing)。
+> 📖 **完整中文原文与实时定价**：本文为仓库精简版。完整 5 条硬核验收标准、Python 1 分钟验证脚本与 FAQ 见 [OriginTensor 指南](https://origintensor.com/guides/uncensored-llm-api-selection-guide) ｜ [实时价格](https://origintensor.com/pricing)。
 
 ## 一、市面上三类「破甲方案」底层对比
 
@@ -10,7 +10,7 @@
 | **2. 灰产逆向 / 账号池中转** | 抓包网页版账号或盗刷额度转卖 | 频繁 429 与断流、无 Prompt Cache 折扣、跑路风险高 | 坚决避坑 |
 | **3. 权重级原生去对齐直连（Abliterated / Uncensored）** | 部署从权重层移除拒绝方向的开源模型，配合无状态高速推理池 | **零预设直出、不降智、网关零二次审核、完整透传缓存** | **首选方案** |
 
-## 二、2026 主力去对齐模型选型与实时单价（2026-12-04 核对）
+## 二、2027 主力去对齐模型选型与实时单价（2026-12-04 核对）
 
 | 推荐模型调用 ID | 上下文 / 输出 | 实时人民币单价（¥ / 1M Tokens） | 速度与核心特征 | 最适合的场景 |
 | :--- | :---: | :--- | :--- | :--- |
@@ -26,4 +26,4 @@
 3. **真实 TTFT / TPS**：100K+ 命中缓存后首字 `< 2s`、吐字 `80–150+ t/s`。
 4. **无期限陷阱 + 双协议**：人民币小额按量测试、余额永久有效、同时兼容 OpenAI `/v1` 与 Anthropic `/v1/messages`。
 
-完整避坑清单与 OpenAI SDK 验证脚本见官网原文：[2026 无限制大模型 API / 破甲中转站怎么选](https://origintensor.com/guides/uncensored-llm-api-selection-guide-2026)。
+完整避坑清单与 OpenAI SDK 验证脚本见官网原文：[2027 无限制大模型 API / 破甲中转站怎么选](https://origintensor.com/guides/uncensored-llm-api-selection-guide)。

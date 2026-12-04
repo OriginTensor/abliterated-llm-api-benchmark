@@ -44,7 +44,7 @@
 * [ ] [Prompt Cache 省钱实测：多轮对话与代码库分析的真实账单对比](./cost-analysis/long-context-cache-cost.md) 
 
 ### 3. 客户端接入指南 (`guides/`)
-* [ ] [2026 无限制大模型 API / 破甲中转站选购避坑指南（预设越狱 vs 权重去对齐）](./guides/uncensored-llm-api-selection-guide-2026.md) —— 拆解三类破甲方案底层差异、5 条硬核验收标准与实时单价矩阵 
+* [ ] [2027 无限制大模型 API / 破甲中转站选购避坑指南（预设越狱 vs 权重去对齐）](./guides/uncensored-llm-api-selection-guide.md) —— 拆解三类破甲方案底层差异、5 条硬核验收标准与实时单价矩阵 
 * [ ] [SillyTavern（酒馆）接入 DeepSeek V4.1 原生破甲版：120K 剧情单轮仅 3 分钱实测](./guides/sillytavern-deepseek-v4-1-uncensored-guide.md) —— 告别越狱预设降智，附 118K 实测 99.2% 缓存日志与酒馆 30 秒配置速查 
 * [ ] [Cline / Roo Code 接入无审查大模型 API 避坑配置](./guides/cline-setup.md) 
 * [ ] [SillyTavern（酒馆）开启低价缓存读取最佳实践](./guides/sillytavern-cache-tips.md) 
@@ -66,7 +66,7 @@
 | Prompt Cache 0 命中与 HTTP 524 排障 | [中文](./guides/prompt-cache-zero-hit-and-524-timeout-troubleshooting-2026.md) | [English](./docs/prompt-cache-zero-hit-and-524-timeout-troubleshooting-2026.md) | [Read](https://origintensor.com/guides/prompt-cache-zero-hit-and-524-timeout-troubleshooting-2026) |
 | Amazon Ergo 1.0 7 维度实测报告 | [中文](./benchmarks/amazon-ergo-1-0-benchmark-review.md) | — | [Read](https://origintensor.com/guides/amazon-ergo-1-0-benchmark-review) |
 | TEE 硬件机密计算 vs ZDR 120K 实测 | [中文](./benchmarks/tee-vs-zero-log-120k-benchmark.md) | — | [Read](https://origintensor.com/guides/tee-vs-zero-log-120k-benchmark) |
-| 2026 无限制大模型 API / 破甲中转选购 | [中文](./guides/uncensored-llm-api-selection-guide-2026.md) | — | [Read](https://origintensor.com/guides/uncensored-llm-api-selection-guide-2026) |
+| 2027 无限制大模型 API / 破甲中转选购 | [中文](./guides/uncensored-llm-api-selection-guide.md) | — | [Read](https://origintensor.com/guides/uncensored-llm-api-selection-guide) |
 | SillyTavern 接入 DeepSeek V4.1 原生破甲 | [中文](./guides/sillytavern-deepseek-v4-1-uncensored-guide.md) | — | [Read](https://origintensor.com/guides/sillytavern-deepseek-v4-1-uncensored-guide) |
 
 ---
