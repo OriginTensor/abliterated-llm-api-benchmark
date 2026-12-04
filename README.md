@@ -1,8 +1,101 @@
-# 大模型 API 性能测速工具与深度评测 (LLM API Benchmark)
+# 无审查大模型 API 推荐与 ZDR 零数据留存评测 | Uncensored LLM API Benchmark
 
-本项目由 **[Origin Tensor](https://origintensor.com/)** 开源维护，旨在为开发者和 AI 重度用户提供**客观、可复现的开源测速脚本**与**无审查（Abliterated）大模型深度横向评测**。
+OriginTensor 提供**无审查大模型 API**与**无审查生图模型**入口，人民币小额按量起充、无需高门槛盲充；全系严选 **ZDR 零数据留存**，支持 OpenAI 与 Anthropic `/v1/messages` 双协议直连，并全额透传 **Prompt Cache 缓存透传**折扣、不额外加收缓存写费。本仓库用可复现的开源脚本与真实账单，帮助开发者自选**无审查大模型推荐**、验证缓存透传并避开隐藏思考截断。
 
-所有延迟（TTFT）、生成速度（TPS）与长上下文缓存成本数据，均基于本仓库 `tools/` 目录下的脚本实测生成，欢迎自行拉取代码复现。
+[官网与控制台](https://origintensor.com/) · [288 款实时价目表](https://origintensor.com/pricing) · [Prompt Cache 账单计算器](https://origintensor.com/tools/llm-cache-cost-calculator) · [官方指南库](https://origintensor.com/guides)
+
+## 30 秒场景选型与透明费率表
+
+> 价格单位：人民币 / 1M Tokens；规格与价格快照更新于 2026-12-04，实时口径以 [OriginTensor 价目表](https://origintensor.com/pricing) 为准。缓存读折扣全额透传，**不额外加收缓存写费**。
+
+| 模型 ID | 上下文 / 最大输出 | 规格与隐私 | 输入 | 缓存读 | 输出 | 30 秒场景 |
+| :--- | :--- | :--- | ---: | ---: | ---: | :--- |
+| `deepseek-v4.1-flash-abliterated-fast` | 1M / 943.72K | FP8 · 305 tok/s · ZDR 零留存 | ¥1.20 | ¥0.25 | ¥4.50 | **SillyTavern 酒馆超长剧情**、免越狱高频对话；118K 实测命中后单轮约 ¥0.032 |
+| `GLM-5.3-Flash-Uncensored` | 1M / 32K | ZDR · 原生去对齐 | ¥1.20 | ¥0.60 | ¥3.67 | **极速低价高频 Agent** 与批量任务，260+ tok/s 吐字 |
+| `GLM-5.3-Uncensored` | 1M / 128K | ZDR · 原生去对齐 | ¥10.01 | ¥2.50 | ¥20.01 | **无审查长篇创作**、复杂世界观与深度工程 |
+| `amazon-ergo-1.0` | 1M / 128K | ZDR · 原厂对齐 | ¥8.00 | **¥0.24**（97% 折扣） | ¥24.01 | **Claude Code 长代码库多轮排障**；99.88% 缓存命中，`max_tokens` 必须设为 **16384** 防思考截断 |
+| `glm-5.3` | 1M / 128K | ZDR · 原厂对齐 | ¥6.60 | ¥2.20 | ¥12.11 | **单轮高难并发代码**与全栈主力，稳定且高性价比 |
+
+需要**无审查生图模型**？查看 [Uncensored AI Image API 指南](https://origintensor.com/guides/uncensored-ai-image-api)。
+
+## 30 秒接入
+
+### Claude Code 免转换器直连 `amazon-ergo-1.0`
+
+```bash
+export ANTHROPIC_BASE_URL="https://api.origintensor.com"
+export ANTHROPIC_AUTH_TOKEN="YOUR_API_KEY"
+export ANTHROPIC_MODEL="amazon-ergo-1.0"
+```
+
+设置后运行 `claude`。复杂编码任务务必保留 `max_tokens=16384`，并让 Agent 在真实终端中执行测试闭环。
+
+### SillyTavern 接入 `deepseek-v4.1-flash-abliterated-fast`
+
+```text
+API 类型：OpenAI Compatible
+Base URL：https://api.origintensor.com/v1
+模型：deepseek-v4.1-flash-abliterated-fast
+```
+
+API Key 填你的 OriginTensor 密钥；固定设定与角色卡放在 Prompt 最前端，动态信息放尾部，避免前缀缓存失效。
+
+## 开源自检工具（零第三方依赖）
+
+`scripts/` 下提供两个轻量诊断脚本，仅使用 Python 标准库，帮助验证中转站是否“吞缓存”以及 Ergo 是否被隐藏思考截断。
+
+```bash
+# 1. 连发两轮相同长前缀，打印 cached_tokens、命中率、TTFT 变化与预估省费比例
+export ORIGINTENSOR_API_KEY="YOUR_API_KEY"
+python scripts/verify_prompt_cache.py --model deepseek-v4.1-flash-abliterated-fast
+
+# 2. 对照 max_tokens=4096 与 16384，复现 Ergo 空正文截断并验证恢复（会发起 2 次付费请求）
+python scripts/check_ergo_max_tokens.py --protocol openai
+```
+
+两个脚本均支持 `--help`；缓存脚本可自定义 `--input-price`、`--cached-price`、`--output-price`，Ergo 脚本也可切换 `--protocol anthropic` 验证原生 `/v1/messages`。
+
+## 📂 仓库内容导航
+
+### 1. 深度横向评测 (`benchmarks/`)
+
+* [ ] [Amazon Ergo 1.0 多维度深度实测：97% 缓存暴省、500+ tok/s 爆发与「思考死循环」避坑](./benchmarks/amazon-ergo-1-0-benchmark-review.md) —— **99.88% 缓存命中、Claude Code 原生直连、43K 长上下文捞针全中**，附 `max_tokens=16384` 防思考截断铁律。
+* [ ] [TEE 硬件级机密计算 vs 无状态零留存（ZDR）120K 长上下文实测](./benchmarks/tee-vs-zero-log-120k-benchmark.md) —— 118K 上下文对比 ZDR 高速池（**99.2% 缓存命中、单轮 ¥0.032**）与共享 TEE 节点冷启动延迟。
+* [ ] [GLM-5.3 Flash vs GLM-5.3 满血版深度对比：参数、硬件门槛、实测速度与真实账单](./benchmarks/glm-5.3-flash-vs-pro.md) —— Flash 稳态约 **52 TPS**；满血版 20 轮 100K 对话开启缓存后 **¥20.38 → ¥5.06（-75.2%）**。
+* [ ] [1M 超长上下文实战：Kimi K3.1 Pro 与同类模型长文连贯性评测](./benchmarks/kimi-k3.1-pro-review.md) —— 100K 长文捞针、并发上限检索与跨版本变更干扰测试。
+* [ ] [Qwen Abliterated（千问消融版）深度解析：正交化消融原理、本地量化陷阱与 100k+ 长上下文工程实测](./benchmarks/qwen-abliterated-review.md) —— 正交化公式、FP8/FP4 显存门槛、Early EOS 与长上下文缓存工程。
+* [ ] [2026 支持真 ZDR 的消融大模型 API 横评：GLM-5.3 与 Qwen Abliterated 实测](./benchmarks/zdr-abliterated-llm-api-comparison-2026.md) —— 11 万 Token 生产日志 **¥0.144956 → ¥0.035284（-75.6%）**。
+* [ ] [GLM-5.3-Flash vs DeepSeek V4.1 Flash 消融版横评：总分第一为什么在 Agent 上输了](./benchmarks/glm-5-3-flash-vs-deepseek-v4-1-flash-abliterated-benchmark-2026.md) —— 34 款模型榜单、Agent 任务反转、显存墙与场景选型表。
+* [ ] [消融模型（Abliterated）真的会“降智”吗？从正交化原理到防早停调参](./benchmarks/does-abliteration-cause-brain-damage-benchmark-and-tuning-guide-2026.md) —— 两代消融工艺、KL 散度、脱靶副作用与反早停采样参数。
+
+### 2. 成本与缓存测算 (`cost-analysis/`)
+
+* [ ] [Prompt Cache 省钱实测：多轮对话与代码库分析的真实账单对比](./cost-analysis/long-context-cache-cost.md) —— 50 轮长记忆 Flash **¥2.85 → ¥0.94**；30 轮代码库重构满血版 **¥45.85 → ¥13.38**。
+
+### 3. 客户端接入指南 (`guides/`)
+
+* [ ] [2027 无审查大模型 API / 破甲中转站选购避坑指南](./guides/uncensored-llm-api-selection-guide.md) —— 预设越狱 vs 权重去对齐、5 条硬核验收标准与实时单价矩阵。
+* [ ] [SillyTavern（酒馆）接入 DeepSeek V4.1 原生破甲版：120K 剧情单轮仅 3 分钱实测](./guides/sillytavern-deepseek-v4-1-uncensored-guide.md) —— 118K 实测 **99.2% 缓存命中、单轮 ¥0.032**，附酒馆 30 秒配置速查。
+* [ ] [Cline / Roo Code 接入无审查大模型 API 避坑配置](./guides/cline-setup.md) —— Claude Code、Codex CLI、OpenCode、Cursor 的协议与模型选择。
+* [ ] [SillyTavern（酒馆）开启低价缓存读取最佳实践](./guides/sillytavern-cache-tips.md) —— 固定前缀、头部截断与缓存命中调优。
+* [ ] [Claude Code / OpenCode / Cline 接入低成本 ZDR API：95% 缓存陷阱与“假无审查”劫持](./guides/coding-agent-zdr-api-prompt-cache-system-prompt-hijack-2026.md) —— 11 万 Token **-75.6%** 缓存账单、System Prompt 劫持哨兵与生产 JSON 配置。
+* [ ] [100k+ 上下文 Prompt Cache 为什么总是 0 命中？省钱 75% 与防 524 排障手册](./guides/prompt-cache-zero-hit-and-524-timeout-troubleshooting-2026.md) —— 六大缓存元凶、524 双端修复表与诊断脚本。
+
+### 4. 英文技术摘要 (`docs/`)
+
+英文精简版统一收在 `docs/`，与中文版一一对应，均回链 OriginTensor 完整中文指南与实时价目。
+
+| 主题 | 中文版 | English | 完整原文 |
+| :--- | :--- | :--- | :--- |
+| 2026 真 ZDR 消融模型 API 横评 | [中文](./benchmarks/zdr-abliterated-llm-api-comparison-2026.md) | [English](./docs/zdr-abliterated-llm-api-comparison-2026.md) | [Read](https://origintensor.com/guides/zdr-abliterated-llm-api-comparison-2026) |
+| GLM-5.3-Flash vs DeepSeek V4.1 Flash 消融版横评 | [中文](./benchmarks/glm-5-3-flash-vs-deepseek-v4-1-flash-abliterated-benchmark-2026.md) | [English](./docs/glm-5-3-flash-vs-deepseek-v4-1-flash-abliterated-benchmark-2026.md) | [Read](https://origintensor.com/guides/glm-5-3-flash-vs-deepseek-v4-1-flash-abliterated-benchmark-2026) |
+| 消融模型真的会“降智”吗 | [中文](./benchmarks/does-abliteration-cause-brain-damage-benchmark-and-tuning-guide-2026.md) | [English](./docs/does-abliteration-cause-brain-damage-benchmark-and-tuning-guide-2026.md) | [Read](https://origintensor.com/guides/does-abliteration-cause-brain-damage-benchmark-and-tuning-guide-2026) |
+| Coding Agent 接入低成本 ZDR API | [中文](./guides/coding-agent-zdr-api-prompt-cache-system-prompt-hijack-2026.md) | [English](./docs/coding-agent-zdr-api-prompt-cache-system-prompt-hijack-2026.md) | [Read](https://origintensor.com/guides/coding-agent-zdr-api-prompt-cache-system-prompt-hijack-2026) |
+| Prompt Cache 0 命中与 HTTP 524 排障 | [中文](./guides/prompt-cache-zero-hit-and-524-timeout-troubleshooting-2026.md) | [English](./docs/prompt-cache-zero-hit-and-524-timeout-troubleshooting-2026.md) | [Read](https://origintensor.com/guides/prompt-cache-zero-hit-and-524-timeout-troubleshooting-2026) |
+| Amazon Ergo 1.0 7 维度实测报告 | [中文](./benchmarks/amazon-ergo-1-0-benchmark-review.md) | — | [Read](https://origintensor.com/guides/amazon-ergo-1-0-benchmark-review) |
+| TEE 硬件机密计算 vs ZDR 120K 实测 | [中文](./benchmarks/tee-vs-zero-log-120k-benchmark.md) | — | [Read](https://origintensor.com/guides/tee-vs-zero-log-120k-benchmark) |
+| 2027 无审查大模型 API / 破甲中转选购 | [中文](./guides/uncensored-llm-api-selection-guide.md) | — | [Read](https://origintensor.com/guides/uncensored-llm-api-selection-guide) |
+| SillyTavern 接入 DeepSeek V4.1 原生破甲 | [中文](./guides/sillytavern-deepseek-v4-1-uncensored-guide.md) | — | [Read](https://origintensor.com/guides/sillytavern-deepseek-v4-1-uncensored-guide) |
 
 ---
 
@@ -25,55 +118,11 @@
 
 *\*注：带星号的推理型模型 TTFT 为“思考结束至首字输出”耗时；其 TPS 采用 `总 Tokens / 总耗时`（端到端吞吐）计算，避免因思考后正文突发输出导致数值虚高。`glm-5.3-flash-abliterated` 已更新为最新 3 轮复测数据（稳态约 52 TPS，单轮偶发上游波动拉低均值）。*
 
-
----
-
-## 📂 仓库内容导航
-
-### 1. 深度横向评测 (`benchmarks/`)
-* [ ] [Amazon Ergo 1.0 多维度深度实测：97% 缓存暴省、500+ tok/s 爆发与「思考死循环」避坑全报告](./benchmarks/amazon-ergo-1-0-benchmark-review.md) —— Amazon Ergo 1.0 实测：99.88% 缓存命中、Claude Code 原生直连、43K 长上下文捞针全中，附「思考截断」与 max_tokens 避坑铁律 
-* [ ] [TEE 硬件级机密计算 vs 无状态零留存（ZDR）120K 长上下文实测对比](./benchmarks/tee-vs-zero-log-120k-benchmark.md) —— 118K 上下文实测对比 ZDR 高速池（99.2% 缓存命中、单轮 ¥0.032）与共享 TEE 节点冷启动延迟 
-* [ ] [GLM-5.3 Flash vs GLM-5.3 满血版深度对比：参数、硬件门槛、实测速度与真实账单](./benchmarks/glm-5.3-flash-vs-pro.md) 
-* [ ] [1M 超长上下文实战：Kimi K3.1 Pro 与同类模型长文连贯性评测](./benchmarks/kimi-k3.1-pro-review.md) 
-* [ ] [Qwen Abliterated（千问消融版）深度解析：正交化消融原理、本地量化陷阱与 100k+ 长上下文工程实测](./benchmarks/qwen-abliterated-review.md) 
-* [ ] [2026 支持真 ZDR 的消融大模型 API 横评：GLM-5.3 与 Qwen Abliterated 实测](./benchmarks/zdr-abliterated-llm-api-comparison-2026.md) 
-* [ ] [GLM-5.3-Flash vs DeepSeek V4.1 Flash 消融版横评：总分第一为什么在 Agent 上输了](./benchmarks/glm-5-3-flash-vs-deepseek-v4-1-flash-abliterated-benchmark-2026.md) 
-* [ ] [消融模型（Abliterated）真的会"降智"吗？从正交化原理到防早停调参](./benchmarks/does-abliteration-cause-brain-damage-benchmark-and-tuning-guide-2026.md) 
-
-### 2. 成本与缓存测算 (`cost-analysis/`)
-* [ ] [Prompt Cache 省钱实测：多轮对话与代码库分析的真实账单对比](./cost-analysis/long-context-cache-cost.md) 
-
-### 3. 客户端接入指南 (`guides/`)
-* [ ] [2027 无限制大模型 API / 破甲中转站选购避坑指南（预设越狱 vs 权重去对齐）](./guides/uncensored-llm-api-selection-guide.md) —— 拆解三类破甲方案底层差异、5 条硬核验收标准与实时单价矩阵 
-* [ ] [SillyTavern（酒馆）接入 DeepSeek V4.1 原生破甲版：120K 剧情单轮仅 3 分钱实测](./guides/sillytavern-deepseek-v4-1-uncensored-guide.md) —— 告别越狱预设降智，附 118K 实测 99.2% 缓存日志与酒馆 30 秒配置速查 
-* [ ] [Cline / Roo Code 接入无审查大模型 API 避坑配置](./guides/cline-setup.md) 
-* [ ] [SillyTavern（酒馆）开启低价缓存读取最佳实践](./guides/sillytavern-cache-tips.md) 
-* [ ] [Claude Code / OpenCode / Cline 接入低成本 ZDR API：95% 缓存陷阱与"假无审查"劫持](./guides/coding-agent-zdr-api-prompt-cache-system-prompt-hijack-2026.md) 
-* [ ] [100k+ 上下文 Prompt Cache 为什么总是 0 命中？省钱 75% 与防 524 排障手册](./guides/prompt-cache-zero-hit-and-524-timeout-troubleshooting-2026.md) 
-
----
-
-## Technical Guides & Benchmarks (2026)
-
-中文精简版按主题归入上方 `benchmarks/` 与 `guides/` 分类目录；英文精简版统一收在 `docs/`。两版均为原文的精简重构，并回链站内完整原文与实时人民币价目。
-
-| 主题 | 中文版 | English | 完整原文 |
-| :--- | :--- | :--- | :--- |
-| 2026 真 ZDR 消融模型 API 横评 | [中文](./benchmarks/zdr-abliterated-llm-api-comparison-2026.md) | [English](./docs/zdr-abliterated-llm-api-comparison-2026.md) | [Read](https://origintensor.com/guides/zdr-abliterated-llm-api-comparison-2026) |
-| GLM-5.3-Flash vs DeepSeek V4.1 Flash 消融版横评 | [中文](./benchmarks/glm-5-3-flash-vs-deepseek-v4-1-flash-abliterated-benchmark-2026.md) | [English](./docs/glm-5-3-flash-vs-deepseek-v4-1-flash-abliterated-benchmark-2026.md) | [Read](https://origintensor.com/guides/glm-5-3-flash-vs-deepseek-v4-1-flash-abliterated-benchmark-2026) |
-| 消融模型真的会"降智"吗 | [中文](./benchmarks/does-abliteration-cause-brain-damage-benchmark-and-tuning-guide-2026.md) | [English](./docs/does-abliteration-cause-brain-damage-benchmark-and-tuning-guide-2026.md) | [Read](https://origintensor.com/guides/does-abliteration-cause-brain-damage-benchmark-and-tuning-guide-2026) |
-| Coding Agent 接入低成本 ZDR API | [中文](./guides/coding-agent-zdr-api-prompt-cache-system-prompt-hijack-2026.md) | [English](./docs/coding-agent-zdr-api-prompt-cache-system-prompt-hijack-2026.md) | [Read](https://origintensor.com/guides/coding-agent-zdr-api-prompt-cache-system-prompt-hijack-2026) |
-| Prompt Cache 0 命中与 HTTP 524 排障 | [中文](./guides/prompt-cache-zero-hit-and-524-timeout-troubleshooting-2026.md) | [English](./docs/prompt-cache-zero-hit-and-524-timeout-troubleshooting-2026.md) | [Read](https://origintensor.com/guides/prompt-cache-zero-hit-and-524-timeout-troubleshooting-2026) |
-| Amazon Ergo 1.0 7 维度实测报告 | [中文](./benchmarks/amazon-ergo-1-0-benchmark-review.md) | — | [Read](https://origintensor.com/guides/amazon-ergo-1-0-benchmark-review) |
-| TEE 硬件机密计算 vs ZDR 120K 实测 | [中文](./benchmarks/tee-vs-zero-log-120k-benchmark.md) | — | [Read](https://origintensor.com/guides/tee-vs-zero-log-120k-benchmark) |
-| 2027 无限制大模型 API / 破甲中转选购 | [中文](./guides/uncensored-llm-api-selection-guide.md) | — | [Read](https://origintensor.com/guides/uncensored-llm-api-selection-guide) |
-| SillyTavern 接入 DeepSeek V4.1 原生破甲 | [中文](./guides/sillytavern-deepseek-v4-1-uncensored-guide.md) | — | [Read](https://origintensor.com/guides/sillytavern-deepseek-v4-1-uncensored-guide) |
-
 ---
 
 ## 🛠️ 快速开始：运行 API 测速脚本 (`tools/`)
 
-本仓库提供轻量级 Python 测速工具，支持测试任意 **OpenAI 兼容接口** 的首字延迟（TTFT）、每秒生成速度（TPS）与断流率。
+本仓库提供轻量级 Python 测速工具，支持测试任意 **OpenAI 兼容接口**的首字延迟（TTFT）、每秒生成速度（TPS）与断流率。
 
 ```bash
 # 1. 克隆仓库
@@ -95,7 +144,6 @@ python3 tools/amazon_ergo_bench.py --model amazon-ergo-1.0 --rounds 2 --cache-kb
 ```
 
 > 脱敏原始实测 JSON 归档于 `benchmarks/data/`（含 [`amazon-ergo-1.0-round1.json`](./benchmarks/data/amazon-ergo-1.0-round1.json) 与 [`amazon-ergo-1.0-round2.json`](./benchmarks/data/amazon-ergo-1.0-round2.json)）。
-
 
 ## 🤝 交流与反馈
 
