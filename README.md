@@ -3,7 +3,7 @@
     <img src="./assets/banner.svg" alt="OriginTensor 无审查大模型 API 实测基准与开源验真工具" width="100%" />
   </a>
 
-  <h1>OriginTensor · 无审查大模型 API 推荐与 ZDR 零数据留存实测</h1>
+  <h1>OriginTensor · 无审查大模型 API 与 ZDR 实测基准</h1>
 
   <p>
     <strong>原生去对齐开源权重 · OpenAI &amp; Anthropic <code>/v1/messages</code> 双协议直连 · 1:1 全额透传 Prompt Cache</strong><br/>
