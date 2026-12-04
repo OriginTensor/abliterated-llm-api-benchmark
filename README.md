@@ -31,6 +31,7 @@
 ## 📂 仓库内容导航
 
 ### 1. 深度横向评测 (`benchmarks/`)
+* [ ] [Amazon Ergo 1.0 多维度深度实测：97% 缓存暴省、500+ tok/s 爆发与「思考死循环」避坑全报告](./benchmarks/amazon-ergo-1-0-benchmark-review.md) —— Amazon Ergo 1.0 实测：99.88% 缓存命中、Claude Code 原生直连、43K 长上下文捞针全中，附「思考截断」与 max_tokens 避坑铁律 
 * [ ] [GLM-5.3 Flash vs GLM-5.3 满血版深度对比：参数、硬件门槛、实测速度与真实账单](./benchmarks/glm-5.3-flash-vs-pro.md) 
 * [ ] [1M 超长上下文实战：Kimi K3.1 Pro 与同类模型长文连贯性评测](./benchmarks/kimi-k3.1-pro-review.md) 
 * [ ] [Qwen Abliterated（千问消融版）深度解析：正交化消融原理、本地量化陷阱与 100k+ 长上下文工程实测](./benchmarks/qwen-abliterated-review.md) 
