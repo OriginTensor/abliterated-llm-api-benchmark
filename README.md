@@ -82,7 +82,7 @@ python3 scripts/check_ergo_max_tokens.py --protocol openai
 python3 scripts/verify_tee_attestation.py --model glm-5.3-uncensored-private
 ```
 
-三个脚本均支持 `--help`；缓存脚本可自定义 `--input-price`、`--cached-price`、`--output-price`，Ergo 脚本支持 `--protocol anthropic`，TEE 验签脚本支持 `--list` 查看全部 12 款支持实时硬件证明的模型（详见 [SECURITY.md](./SECURITY.md) 与 [隐私与可验证架构页](https://origintensor.com/privacy#verifiable-zdr-tee)）。
+三个脚本均支持 `--help`；缓存脚本可自定义 `--input-price`、`--cached-price`、`--output-price`，Ergo 脚本支持 `--protocol anthropic`，TEE 验签脚本支持 `--list` 查看全部 12 款支持实时硬件证明的模型（详见 [SECURITY.md](./SECURITY.md)、[ZDR 无正文架构与账单 Schema 说明](./docs/zdr-architecture.md) 与 [隐私与可验证架构页](https://origintensor.com/privacy#verifiable-zdr-tee)）。
 
 ## 📂 仓库内容导航
 

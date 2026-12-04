@@ -9,6 +9,7 @@ If you discover a security issue, privacy leak, or authentication bug, please re
 - **Security Contact**: `security@origintensor.com`
 - **RFC 9116 Policy File**: https://origintensor.com/.well-known/security.txt
 - **Privacy & Field-Level Retention Policy**: https://origintensor.com/privacy#verifiable-zdr-tee
+- **Stateless ZDR Architecture & Billing Schema Blueprint**: [docs/zdr-architecture.md](./docs/zdr-architecture.md)
 
 We acknowledge security reports within 24 hours and coordinate remediation promptly.
 
