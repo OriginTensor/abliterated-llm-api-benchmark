@@ -6,14 +6,14 @@
 
 - **ZDR became an enterprise feature.** Anthropic's EFS zero-retention beta (Nov 23, 2026) is enterprise-only and requires a customer-owned S3/GCS bucket; Google moved to Safety Retention on Oct 18, 2026; Dragos canary probes forced **125 ZDR endpoints** off an aggregator.
 - **The 95% cache trap.** A coding agent re-sends full context every step, and **93%–96%** of input tokens are reusable cache reads. On 1,000 steps × 100k context, no cache passthrough bills **~$7.35** versus **~$2.63** — nearly **3×** for the same model.
-- **"Fake uncensored" relays hijack the System Prompt** instead of hosting real abliterated weights, destroying `CLAUDE.md` / `AGENTS.md` and tool schemas, so agents corrupt calls or loop forever.
+- **Proxy relays that hijack the System Prompt** instead of hosting real abliterated weights, destroying `CLAUDE.md` / `AGENTS.md` and tool schemas, so agents corrupt calls or loop forever.
 - A strict-ZDR endpoint with real passthrough costs **¥0.145 → ¥0.035 (-75.6%)** per 110k-token cached turn, at a **0.4%** benign refusal rate.
 
 ## 中文摘要
 
 - **ZDR 真空期**：Anthropic EFS 仅限企业（需自备 S3/GCS），Google 已转 Safety Retention，Dragos 探针致聚合商清退 125 个 ZDR 端点。
 - **95% 缓存陷阱**：93%–96% 输入属缓存读取；不透传缓存的平台在 1000 步 × 100k 任务上约 $7.35，真实透传仅 $2.63，差近 3 倍。
-- **假无审查**：低价中转站在服务端注入越狱提示词而非部署消融权重，冲毁工具 Schema 与项目规范；哨兵探针 30 秒可测。
+- **提示词劫持接口**：低价中转站在服务端注入冗长前置提示词而非部署消融权重，冲毁工具 Schema 与项目规范；哨兵探针 30 秒可测。
 
 ## 1. Why Small Teams Are in a ZDR Vacuum
 
@@ -41,9 +41,9 @@ A Cline or OpenCode loop — read file → edit → test → read errors → fix
 
 At 100k context input is **95%+** of each bill. A platform 20% cheaper on list price that silently disables cache costs 3× by the end of an afternoon.
 
-## 3. How "Fake Uncensored" APIs Break Agents
+## 3. How System-Prompt Hijacking APIs Break Agents
 
-Real abliterated weights need weight surgery and are expensive to serve (320B MoE ≈ 166 GiB even at FP4). Some ultra-cheap relays proxy a safety-aligned model and **inject, truncate or prepend a long jailbreak system prompt at the gateway**:
+Real abliterated weights need weight surgery and are expensive to serve (320B MoE ≈ 166 GiB even at FP4). Some ultra-cheap relays proxy a safety-aligned model and **inject, truncate or prepend a long injected boilerplate system prompt at the gateway**:
 
 - **Tool schema destruction** — the model forgets `read_file` / `execute_command` / `apply_diff` formats, prints patches as plain text, or invents terminal output.
 - **Project rule dilution** — `CLAUDE.md`, `AGENTS.md` and `.clinerules` lose weight; code style drifts.
@@ -88,7 +88,7 @@ except Exception as e:
     print(f"[FAIL] System prompt may be rewritten server-side, or tool protocol damaged -> {e}")
 ```
 
-**Pass/fail**: if `usage.prompt_tokens_details.cached_tokens` stays `0` across two identical long-prefix requests, the gateway does not pass cache through. If at `temperature=0.0` the sentinel is ignored, jailbreak boilerplate appears, or JSON breaks — stop using it.
+**Pass/fail**: if `usage.prompt_tokens_details.cached_tokens` stays `0` across two identical long-prefix requests, the gateway does not pass cache through. If at `temperature=0.0` the sentinel is ignored, injected prompt boilerplate appears, or JSON breaks — stop using it.
 
 ## 4. 2026 Coding-Agent ZDR Options
 
@@ -128,7 +128,7 @@ except Exception as e:
 
 - **Why is the cheaper API more expensive?** **93%–96%** of input is reusable prefix; without passthrough a 1,000-step × 100k task goes from ~$2.63 to ~$7.35.
 - **How does an individual get real ZDR?** A strict-ZDR single-hop gateway, or self-hosting with 166 GiB+ VRAM. Anthropic EFS is enterprise-only.
-- **How do I detect a fake uncensored API?** Sentinel + strict-JSON probe at `temperature=0`, then check `usage.cached_tokens`.
+- **How do I detect a system-prompt hijacking API?** Sentinel + strict-JSON probe at `temperature=0`, then check `usage.cached_tokens`.
 - **Why `glm-5.3-flash-abliterated` for agents?** 0.4% benign refusal, DeepSWE 63.4, most completed multi-step tasks with zero crashes, ~¥0.035 per 110k cached turn.
 
 ## References

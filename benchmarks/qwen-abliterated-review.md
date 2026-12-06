@@ -10,7 +10,7 @@
 
 ## 一、技术原理：什么是 Abliteration（消融技术）？
 
-过去社区制作“无审查（Uncensored）”开源模型，主要依赖收集开放对话数据集进行 **SFT（监督微调）或 LoRA 微调**。但这种做法存在两个致命缺陷：一是**灾难性遗忘**，导致模型代码与逻辑推理能力明显下滑；二是**文风污染**，模型会染上微调语料的油腻味或翻译腔。
+过去社区制作低误拒（社区常称 uncensored）开源模型，主要依赖收集开放对话数据集进行 **SFT（监督微调）或 LoRA 微调**。但这种做法存在两个致命缺陷：一是**灾难性遗忘**，导致模型代码与逻辑推理能力明显下滑；二是**文风污染**，模型会染上微调语料的油腻味或翻译腔。
 
 2024 年，Arditi 等人在论文 [*Refusal in Language Models Is Mediated by a Single Direction*](https://arxiv.org/abs/2406.11717) 中通过机械可解释性（Mechanistic Interpretability）研究发现：**主流大语言模型的拒绝行为，在残差流（Residual Stream）中往往由一个单一的线性方向向量主导**。
 
@@ -27,7 +27,7 @@ W' = W - r̂ · r̂ᵀ · W
 
 ### 三种常见模型路线客观对比
 
-| 维度 | 原版 Instruct（RLHF） | 传统无审查微调（SFT / LoRA） | Abliterated（正交化消融版） |
+| 维度 | 原版 Instruct（RLHF） | 传统低误拒微调（SFT / LoRA） | Abliterated（正交化消融版） |
 | :--- | :--- | :--- | :--- |
 | **实现机制** | 安全对齐微调 | 外部开放数据集二次训练 | 权重矩阵线性正交化投影 |
 | **过度拒答 / 误杀率** | 偏高（小说创作、安全测试常误杀） | 极低 | **极低** |
@@ -147,10 +147,10 @@ for chunk in response:
 ### Q2：为什么同样的 `qwen 14b abliterated`，云端 API 的文笔往往比本地 GGUF 更好？
 核心差异在于**量化精度**与**上下文容量**。消费级显卡本地运行 14B 模型通常只能开 `Q4_K_M` 甚至更低压缩率，会损失对长文伏笔和细微语气的捕捉；而云端集群提供更高精度的推理权重与完整上下文窗口，长文连贯性明显更稳。
 
-### Q3：使用云端无审查 / 消融模型 API，如何确认对话数据不会被记录或用于训练？
+### Q3：使用云端消融微调 / 低误拒开源模型 API，如何确认对话数据不会被记录或用于训练？
 关键看平台是否明确承诺并落地 **ZDR（Zero Data Retention，零数据留存）** 架构。以 OriginTensor 为例，其网关层采用无状态纯内存流式处理，请求与响应正文仅在内存中瞬时流转，绝不写入硬盘或对话日志，仅保留脱敏后的 Token 计量元数据用于计费。
 
-### Q4：在 SillyTavern（酒馆）中接入 Qwen Abliterated 需要注意什么？
+### Q4：在 SillyTavern中接入 Qwen Abliterated 需要注意什么？
 选择 `Chat Completion -> Custom (OpenAI-compatible)`，填入对应平台的 Base URL（如 `https://api.origintensor.com/v1`）与 API Key 即可。如果开启了超长上下文，建议关闭提示词顶部的动态时间戳注入，并避免触发频繁的头部截断，以便稳定命中上游 Prompt Cache 节省费用。
 
 ---

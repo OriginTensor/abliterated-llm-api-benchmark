@@ -1,9 +1,9 @@
-# 主流 AI 编程工具接入无审查大模型 API 避坑指南（Cline / Claude Code / Codex CLI / OpenCode / Cursor）
+# 主流 AI 编程工具接入消融微调大模型 API 避坑指南（Cline / Claude Code / Codex CLI / OpenCode / Cursor）
 
 > **更新日期**：2026 年 11 月 30 日  
 > **适用接口**：[Origin Tensor](https://origintensor.com/) 及任意标准 OpenAI 兼容接口（Base URL：`https://api.origintensor.com/v1`）
 
-在用 AI 编程工具做安全审计、渗透测试脚本编写、逆向工程分析或自动化爬虫开发时，主流商业闭源模型经常触发无意义的“安全拒绝”。接入无审查（Abliterated / Uncensored）大模型 API 可以彻底解决这一痛点，但在配置客户端时，很容易踩到 **协议不匹配（Chat vs Responses vs Anthropic）、404 路径错误、上下文截断、缓存未命中** 等坑。
+在用 AI 编程工具做安全审计、渗透测试脚本编写、逆向工程分析或自动化爬虫开发时，主流商业闭源模型经常触发无意义的“安全拒绝”。接入消融微调（Abliterated / 低误拒）开源大模型 API 可以彻底解决这一痛点，但在配置客户端时，很容易踩到 **协议不匹配（Chat vs Responses vs Anthropic）、404 路径错误、上下文截断、缓存未命中** 等坑。
 
 本文整理了 **Cline、Roo Code、Claude Code、Codex CLI、OpenCode、Cursor、Aider、Continue.dev** 的一键配置模板与避坑清单。
 

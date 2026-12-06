@@ -10,7 +10,7 @@
 
 ## 一、参数与榜单位置
 
-稀疏 MoE 终结了"小模型不拒答但降智 / 大模型聪明但拒答"的二选一。
+稀疏 MoE 终结了"小模型低误拒但推理弱 / 大模型强推理但易误拒"的二选一。
 
 | 维度 | GLM-5.3-Flash-Abliterated | DeepSeek V4.1 Flash 1017 | 结论 |
 | :--- | :--- | :--- | :--- |
@@ -51,7 +51,7 @@ GLM-5.3-Flash 即使体积更小，FP8 原生权重仍需 ~**306 GiB**，社区 
 
 | 使用场景 | 首选 | 原因 | 避坑 |
 | :--- | :--- | :--- | :--- |
-| **Coding Agent / 自动化工作流** | **GLM-5.3-Flash-Abliterated** | 工具调用零崩溃、DeepSWE 63.4、100k 单步成本最低 | 别用靠劫持 System Prompt 伪装无审查的低价接口 |
+| **Coding Agent / 自动化工作流** | **GLM-5.3-Flash-Abliterated** | 工具调用零崩溃、DeepSWE 63.4、100k 单步成本最低 | 别用靠劫持 System Prompt 伪装消融权重的低价接口 |
 | **SillyTavern 100k+ 长剧情** | **GLM-5.3-Flash-Abliterated** | 误拒 0.4%，命中缓存单轮约 ¥0.035 | 预留 10%–15% 余量防头部截断 |
 | **单轮高并发抽取 / 极速草稿** | **DeepSeek V4.1 Flash 1017** | 81.0 分、174–310 tok/s | 别直接丢进无人值守多步循环，需加 JSON 强校验 |
 | **安全红队 / 逆向 / 私有代码审查** | **GLM-5.3-Flash-Abliterated + 严格 ZDR** | 不误拒安全关键词，多步排查稳 | 核实是否真零留存（不落盘，非 Safety Retention） |

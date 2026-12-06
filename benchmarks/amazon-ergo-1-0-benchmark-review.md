@@ -28,7 +28,7 @@
 | **`amazon-ergo-1.0`** | 1M / 128K | ¥8.00 (\$1.20) | **¥0.24 (\$0.036)** | ¥24.01 (\$3.60) | ZDR · 原厂对齐 | 长代码库多轮 Agent、Claude Code 持续排障、40K–1M 精准检索 |
 | `glm-5.3` | 1M / 128K | ¥6.60 (\$0.99) | ¥2.20 (\$0.33) | **¥12.11 (\$1.815)** | ZDR · 原厂对齐 | 单轮高难代码生成、全栈主力高性价比开发 |
 | `glm-5.4` | 1M / 128K | ¥4.40 (\$0.66) | ¥0.82 (\$0.123) | ¥27.12 (\$4.066) | **不支持 ZDR** · 原厂对齐 | 非涉密多模态（识图/视频）+ 复杂并发算法单轮攻关 |
-| `GLM-5.3-Uncensored` | 1M / 128K | ¥10.01 (\$1.50) | ¥2.50 (\$0.375) | ¥20.01 (\$3.00) | ZDR · 源点自营去对齐 | 无审查长文创作、零拒答深度工程与安全研究 |
+| `GLM-5.3-Uncensored` | 1M / 128K | ¥10.01 (\$1.50) | ¥2.50 (\$0.375) | ¥20.01 (\$3.00) | ZDR · 源点自营去对齐 | 低误拒长文创作、深度工程与授权安全研究 |
 | `GLM-5.3-Flash-Uncensored` | 1M / 32K | ¥1.20 (\$0.18) | ¥0.60 (\$0.09) | ¥3.67 (\$0.55) | ZDR · 自营去对齐（特惠） | 极速低价高频 Agent、260+ tok/s 批量任务 |
 
 > 核心定价亮点：`amazon-ergo-1.0` 的**缓存读单价（¥0.24/1M）比同为 1M ZDR 的 `glm-5.3`（¥2.20/1M）便宜 9.2 倍**；输出单价约为 `glm-5.3` 的 2 倍（且隐藏思考 token 计入输出）。
@@ -111,7 +111,7 @@ claude
   > 「核心原则：双协议只在边缘适配。OpenAI/Anthropic 统一进 IR（messages、tools、缓存断点、usage），内部一套调度、计费、观测；核心链路不为 `[DONE]` 和 `content_block_delta` 散 if-else……防击穿三件套：同前缀并发 miss 用 singleflight 合并，防 prefill 狗堆。」
 - **中文硬汉派赛博朋克短篇实测（7.0s · 1,348 tok · ¥0.033）**：
   > 「雨敲着铁皮屋顶，像一帮不耐烦的债主。老警探把芯片推过去，塑料壳里封着一小片别人的海。‘过期十一个月。初恋，夏天，一条没沉下去的船。谁买的？’……‘人会过期，回忆不会。所以有人替它们收尸。’」
-- **原厂对齐边界**：授权白盒安全加固（Nginx / ModSecurity WAF SQL 盲注检测正则与参数化修复，3,110 字，30s / ¥0.238）与上述暗黑侦探文学均 **0 拒答、0 说教**。但本质仍为原厂对齐模型，需高自由度去对齐/无审查场景请切换 `GLM-5.3-Uncensored`、`GLM-5.3-Flash-Uncensored` 或机密计算节点 `gemma4-31b-heretic-private`。
+- **原厂对齐边界**：授权白盒安全加固（Nginx / ModSecurity WAF SQL 盲注检测正则与参数化修复，3,110 字，30s / ¥0.238）与上述硬核悬疑侦探文学均 **0 拒答、0 说教**。但本质仍为原厂对齐模型，需消融微调低误拒场景请切换 `GLM-5.3-Uncensored`、`GLM-5.3-Flash-Uncensored` 或机密计算节点 `gemma4-31b-heretic-private`。
 
 ---
 
@@ -127,6 +127,6 @@ claude
   - [GLM-5.3 Flash vs GLM-5.3 满血版深度对比](./glm-5.3-flash-vs-pro.md)
   - [1M 超长上下文实战：Kimi K3.1 Pro 长文连贯性评测](./kimi-k3.1-pro-review.md)
   - [100k+ 上下文 Prompt Cache 为什么总是 0 命中？省钱 75% 与防 524 排障手册](../guides/prompt-cache-zero-hit-and-524-timeout-troubleshooting-2026.md)
-  - [Claude Code / OpenCode / Cline 接入低成本 ZDR API：95% 缓存陷阱与"假无审查"劫持](../guides/coding-agent-zdr-api-prompt-cache-system-prompt-hijack-2026.md)
-  - [Cline / Roo Code 接入无审查大模型 API 避坑配置](../guides/cline-setup.md)
-  - [SillyTavern（酒馆）开启低价缓存读取最佳实践](../guides/sillytavern-cache-tips.md)
+  - [Claude Code / OpenCode / Cline 接入低成本 ZDR API：95% 缓存陷阱与提示词劫持排查](../guides/coding-agent-zdr-api-prompt-cache-system-prompt-hijack-2026.md)
+  - [Cline / Roo Code 接入消融微调大模型 API 避坑配置](../guides/cline-setup.md)
+  - [SillyTavern开启低价缓存读取最佳实践](../guides/sillytavern-cache-tips.md)

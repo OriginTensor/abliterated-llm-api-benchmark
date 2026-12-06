@@ -1,34 +1,33 @@
 <div align="center">
   <a href="https://origintensor.com/" target="_blank">
-    <img src="./assets/banner.svg" alt="OriginTensor 无审查大模型 API 实测基准与开源验真工具" width="100%" />
+    <img src="./assets/banner.svg" alt="OriginTensor 消融微调大模型 API 实测基准与开源验真工具" width="100%" />
   </a>
 
-  <h1>OriginTensor · 无审查大模型 API 与 ZDR 实测基准</h1>
+  <h1>OriginTensor · 消融微调大模型 API 与 ZDR 实测基准</h1>
 
   <p>
-    <strong>原生去对齐开源权重 · OpenAI &amp; Anthropic <code>/v1/messages</code> 双协议直连 · 1:1 全额透传 Prompt Cache</strong><br/>
+    <strong>原生开源权重与消融微调低误拒 · OpenAI &amp; Anthropic <code>/v1/messages</code> 双协议直连 · 1:1 全额透传 Prompt Cache</strong><br/>
     支付宝 / 微信人民币小额按量起充 · 零月租 · 余额永久有效 · 全系严选 ZDR 零数据留存
   </p>
 
   <p>
     <a href="https://origintensor.com/"><img src="https://img.shields.io/badge/官网与控制台-origintensor.com-0891b2?style=for-the-badge" alt="官网与控制台" /></a>
-    <a href="https://origintensor.com/pricing"><img src="https://img.shields.io/badge/实时价目表-293%20款开源模型-4f46e5?style=for-the-badge" alt="293 款实时价目表" /></a>
+    <a href="https://origintensor.com/pricing"><img src="https://img.shields.io/badge/实时价目表-287%20款模型-4f46e5?style=for-the-badge" alt="287 款实时价目表" /></a>
     <a href="https://origintensor.com/tools/llm-cache-cost-calculator"><img src="https://img.shields.io/badge/Prompt%20Cache-在线账单计算器-059669?style=for-the-badge" alt="在线账单计算器" /></a>
-    <a href="https://origintensor.com/guides/uncensored-ai-image-api"><img src="https://img.shields.io/badge/无审查生图模型-44%20款%20¥0.045起-d97706?style=for-the-badge" alt="44 款无审查生图模型" /></a>
     <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-334155?style=for-the-badge" alt="MIT License" /></a>
   </p>
 
   <p>
-    <a href="https://origintensor.com/guides/uncensored-open-llm-api">2027 无审查大模型 API 指南</a> ·
-    <a href="https://origintensor.com/guides/model-comparison-2026">30 秒无审查大模型推荐表</a> ·
+    <a href="https://origintensor.com/guides/uncensored-open-llm-api">原生开源与消融微调大模型 API 指南</a> ·
+    <a href="https://origintensor.com/guides/model-comparison-2026">30 秒低误拒开源大模型选型表</a> ·
     <a href="https://origintensor.com/benchmarks">公开实测基准中心</a> ·
-    <a href="https://origintensor.com/guides">49 篇实战指南库</a>
+    <a href="https://origintensor.com/guides">43 篇实战指南库</a>
   </p>
 </div>
 
 ---
 
-OriginTensor 提供**无审查大模型 API** 与**无审查生图模型**标准接口，支持支付宝 / 微信人民币小额按量起充、零月租且余额永久有效；全系严选 **ZDR 零数据留存**，支持 OpenAI 与 Anthropic `/v1/messages` 双协议直连，并全额透传 **Prompt Cache 缓存透传**折扣、不额外加收缓存写费。本仓库用可复现的零依赖开源脚本与脱敏真实账单，帮助开发者快速完成**无审查大模型推荐**选型、1 分钟自检缓存透传并避开隐藏思考截断。
+OriginTensor 提供**原生开源权重与消融微调（低误拒）大模型 API**（全站 287 款模型：250 款文本大模型 + 37 款商业视觉模型），支持支付宝 / 微信人民币小额按量起充、零月租且余额永久有效；全系严选 **ZDR 零数据留存**，支持 OpenAI 与 Anthropic `/v1/messages` 双协议直连，并全额透传 **Prompt Cache 缓存**折扣、不额外加收缓存写费。社区常称的 `uncensored` 权重，技术上指经过消融微调（`abliterated`）的开源权重，本仓库用可复现的零依赖开源脚本与脱敏真实账单，帮助开发者快速完成低误拒开源模型选型、1 分钟自检缓存透传并避开隐藏思考截断。
 
 ## 30 秒场景选型与透明费率表
 
@@ -36,13 +35,12 @@ OriginTensor 提供**无审查大模型 API** 与**无审查生图模型**标准
 
 | 模型 ID | 上下文 / 最大输出 | 规格与隐私 | 输入 | 缓存读 | 输出 | 30 秒场景 |
 | :--- | :--- | :--- | ---: | ---: | ---: | :--- |
-| `deepseek-v4.1-flash-abliterated-fast` | 1M / 943.72K | FP8 · 305 tok/s · ZDR 零留存 | ¥1.20 | ¥0.25 | ¥4.50 | **SillyTavern 酒馆超长剧情**、免越狱高频对话；118K 实测命中后单轮约 ¥0.032 |
+| `deepseek-v4.1-flash-abliterated-fast` | 1M / 943.72K | FP8 · 305 tok/s · ZDR 零留存 | ¥1.20 | ¥0.25 | ¥4.50 | **SillyTavern 长篇设定集**、无需冗长前置提示词的高频对话；118K 实测命中后单轮约 ¥0.032 |
 | `GLM-5.3-Flash-Uncensored` | 1M / 32K | ZDR · 原生去对齐 | ¥1.20 | ¥0.60 | ¥3.67 | **极速低价高频 Agent** 与批量任务，260+ tok/s 吐字 |
-| `GLM-5.3-Uncensored` | 1M / 128K | ZDR · 原生去对齐 | ¥10.01 | ¥2.50 | ¥20.01 | **无审查长篇创作**、复杂世界观与深度工程 |
+| `GLM-5.3-Uncensored` | 1M / 128K | ZDR · 原生去对齐 | ¥10.01 | ¥2.50 | ¥20.01 | **低误拒长篇创作**、复杂世界观与深度工程 |
 | `amazon-ergo-1.0` | 1M / 128K | ZDR · 原厂对齐 | ¥8.00 | **¥0.24**（97% 折扣） | ¥24.01 | **Claude Code 长代码库多轮排障**；99.88% 缓存命中，`max_tokens` 必须设为 **16384** 防思考截断 |
 | `glm-5.3` | 1M / 128K | ZDR · 原厂对齐 | ¥6.60 | ¥2.20 | ¥12.11 | **单轮高难并发代码**与全栈主力，稳定且高性价比 |
 
-> 🎨 **需要无审查生图模型？** 站内同步托管 **44 款开源无审查生图模型**（Flux 2 / SDXL / Pony XL / Animagine 4.0 / WAI Illustrious / RealVisXL / Seedream 2K），免本地显卡与 ComfyUI 运维，512px 低至 **¥0.045/张**、1024px 仅 **¥0.068/张** 👉 查看 [2027 无审查生图模型 API 指南与画风速查表](https://origintensor.com/guides/uncensored-ai-image-api)。
 
 ## 30 秒接入
 
@@ -104,11 +102,11 @@ python3 scripts/verify_tee_attestation.py --model glm-5.3-uncensored-private
 
 ### 3. 客户端接入指南 (`guides/`)
 
-- [2027 无审查大模型 API / 破甲中转站选购避坑指南](./guides/uncensored-llm-api-selection-guide.md) —— 预设越狱 vs 权重去对齐、5 条硬核验收标准与实时单价矩阵。
-- [SillyTavern（酒馆）接入 DeepSeek V4.1 原生破甲版：120K 剧情单轮仅 3 分钱实测](./guides/sillytavern-deepseek-v4-1-uncensored-guide.md) —— 118K 实测 **99.2% 缓存命中、单轮 ¥0.032**，附酒馆 30 秒配置速查。
-- [Cline / Roo Code 接入无审查大模型 API 避坑配置](./guides/cline-setup.md) —— Claude Code、Codex CLI、OpenCode、Cursor 的协议与模型选择。
-- [SillyTavern（酒馆）开启低价缓存读取最佳实践](./guides/sillytavern-cache-tips.md) —— 固定前缀、头部截断与缓存命中调优。
-- [Claude Code / OpenCode / Cline 接入低成本 ZDR API：95% 缓存陷阱与“假无审查”劫持](./guides/coding-agent-zdr-api-prompt-cache-system-prompt-hijack-2026.md) —— 11 万 Token **-75.6%** 缓存账单、System Prompt 劫持哨兵与生产 JSON 配置。
+- [开源低误拒大模型 API 与推理网关选购避坑指南](./guides/uncensored-llm-api-selection-guide.md) —— 冗长前置提示词 vs 权重消融微调、5 条硬核验收标准与实时单价矩阵。
+- [SillyTavern 接入 DeepSeek V4.1 消融微调版：120K 长篇设定集单轮仅 3 分钱实测](./guides/sillytavern-deepseek-v4-1-uncensored-guide.md) —— 118K 实测 **99.2% 缓存命中、单轮 ¥0.032**，附 SillyTavern 30 秒配置速查。
+- [Cline / Roo Code 接入消融微调大模型 API 避坑配置](./guides/cline-setup.md) —— Claude Code、Codex CLI、OpenCode、Cursor 的协议与模型选择。
+- [SillyTavern 开启低价前缀缓存读取最佳实践](./guides/sillytavern-cache-tips.md) —— 固定前缀、头部截断与缓存命中调优。
+- [Claude Code / OpenCode / Cline 接入低成本 ZDR API：95% 缓存陷阱与提示词劫持排查](./guides/coding-agent-zdr-api-prompt-cache-system-prompt-hijack-2026.md) —— 11 万 Token **-75.6%** 缓存账单、System Prompt 劫持哨兵与生产 JSON 配置。
 - [100k+ 上下文 Prompt Cache 为什么总是 0 命中？省钱 75% 与防 524 排障手册](./guides/prompt-cache-zero-hit-and-524-timeout-troubleshooting-2026.md) —— 六大缓存元凶、524 双端修复表与诊断脚本。
 
 ### 4. 英文技术摘要 (`docs/`)
@@ -125,14 +123,14 @@ python3 scripts/verify_tee_attestation.py --model glm-5.3-uncensored-private
 | Qwen4 35B-A3B 生产实测摘要与脱敏数据 | [中文](./benchmarks/qwen4-35b-a3b-benchmark-review.md) | [English](./docs/qwen4-35b-a3b-benchmark-digest.md) | [Read](https://origintensor.com/guides/qwen4-35b-a3b-benchmark-review) |
 | Amazon Ergo 1.0 7 维度实测报告 | [中文](./benchmarks/amazon-ergo-1-0-benchmark-review.md) | — | [Read](https://origintensor.com/guides/amazon-ergo-1-0-benchmark-review) |
 | TEE 硬件机密计算 vs ZDR 120K 实测 | [中文](./benchmarks/tee-vs-zero-log-120k-benchmark.md) | — | [Read](https://origintensor.com/guides/tee-vs-zero-log-120k-benchmark) |
-| 2027 无审查大模型 API / 破甲中转选购 | [中文](./guides/uncensored-llm-api-selection-guide.md) | — | [Read](https://origintensor.com/guides/uncensored-llm-api-selection-guide) |
-| SillyTavern 接入 DeepSeek V4.1 原生破甲 | [中文](./guides/sillytavern-deepseek-v4-1-uncensored-guide.md) | — | [Read](https://origintensor.com/guides/sillytavern-deepseek-v4-1-uncensored-guide) |
+| 开源低误拒大模型 API 网关选购避坑 | [中文](./guides/uncensored-llm-api-selection-guide.md) | — | [Read](https://origintensor.com/guides/uncensored-llm-api-selection-guide) |
+| SillyTavern 接入 DeepSeek V4.1 消融微调版 | [中文](./guides/sillytavern-deepseek-v4-1-uncensored-guide.md) | — | [Read](https://origintensor.com/guides/sillytavern-deepseek-v4-1-uncensored-guide) |
 | 无状态 ZDR 架构与账本 Schema 说明 | [中文](./docs/zdr-architecture.md) | [English](./docs/zdr-architecture-en.md) | [Read](https://origintensor.com/privacy#verifiable-zdr-tee) |
 | 安全策略与 Intel TDX 远程证明规范 | [中文](./SECURITY.md) | [English](./docs/security-en.md) | [Read](https://origintensor.com/.well-known/security.txt) |
 
 ---
 
-## 📊 平台自营无审查模型实测基准（2026-11-30）
+## 📊 平台自营消融微调模型实测基准（2026-11-30）
 
 > 测试环境：统一中文技术 Prompt，每个模型连续测试 3 轮（`max_tokens=8192`，`temperature=0.2`），数据由本仓库 `tools/api_bench.py` 实测生成。
 
@@ -159,8 +157,8 @@ python3 scripts/verify_tee_attestation.py --model glm-5.3-uncensored-private
 
 ```bash
 # 1. 克隆仓库
-git clone https://github.com/OriginTensor/uncensored-llm-api-benchmark.git
-cd uncensored-llm-api-benchmark
+git clone https://github.com/OriginTensor/abliterated-llm-api-benchmark.git
+cd abliterated-llm-api-benchmark
 
 # 2. 安装依赖（用 python -m pip 可避免多 Python 环境下装错解释器）
 python -m pip install -r tools/requirements.txt
@@ -188,4 +186,4 @@ python3 tools/amazon_ergo_bench.py --model amazon-ergo-1.0 --rounds 2 --cache-kb
 
 ## 📄 License
 
-本项目代码与评测文档采用 MIT License 开源，欢迎注明出处后自由引用。
+本项目代码与评测文档采用 MIT License 开源，欢迎注明出处后自由引用。平台条款禁止将服务用于违法违规用途。

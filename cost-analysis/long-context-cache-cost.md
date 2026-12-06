@@ -3,7 +3,7 @@
 > **发布日期**：2026 年 11 月 30 日  
 > **数据来源**：[Origin Tensor](https://origintensor.com/) 透明费率表与 [`tools/last_benchmark.json`](../tools/last_benchmark.json) 实测响应日志
 
-在使用 1M 长上下文大模型 API 时，很多开发者只看**标准输入（Input）单价**，结果在 Cline、Roo Code 或 SillyTavern（酒馆）里跑完一天，账单比预期贵出好几倍。
+在使用 1M 长上下文大模型 API 时，很多开发者只看**标准输入（Input）单价**，结果在 Cline、Roo Code 或 SillyTavern里跑完一天，账单比预期贵出好几倍。
 
 核心原因在于：**多轮对话和 Agent 编程中，85%~95% 的消耗都是重复发送的历史上下文。** 真正决定最终账单的不是标准输入价，而是 **Prompt Cache（提示词缓存）的读取单价与命中率**。
 
@@ -56,7 +56,7 @@
 
 ---
 
-## 3. 场景一：SillyTavern（酒馆）50 轮长记忆对话账单对比
+## 3. 场景一：SillyTavern50 轮长记忆对话账单对比
 
 ### 场景设定
 * **固定前缀**：角色卡 + 系统预设 + 世界书（World Info）共 **20,000 Tokens**。

@@ -1,4 +1,4 @@
-# Claude Code / OpenCode / Cline 接入低成本 ZDR API：95% 缓存陷阱与"假无审查"劫持
+# Claude Code / OpenCode / Cline 接入低成本 ZDR API：95% 缓存陷阱与提示词劫持排查
 
 > 📖 **完整中文原文与实时定价**：本文为仓库精简版。完整深度分析与人民币实时价目见 [OriginTensor 指南](https://origintensor.com/guides/coding-agent-zdr-api-prompt-cache-system-prompt-hijack-2026) ｜ [实时价格](https://origintensor.com/pricing)。
 
@@ -6,7 +6,7 @@
 
 - **ZDR 已经变成企业级功能**。Anthropic 的 EFS 零留存测试版（2026-11-23）仅限企业合规客户且需自备 S3/GCS；Google 于 10-18 全面转向 Safety Retention；Dragos 金丝雀探针迫使聚合商清退 **125 个 ZDR 端点**。
 - **95% 缓存陷阱**：Coding Agent 每一步重发全上下文，**93%–96%** 的输入 Token 是缓存读取。1000 步 × 100k 上下文的任务，不透传缓存账单约 **$7.35**，真实透传仅 **$2.63**——同模型差近 **3 倍**。
-- **"假无审查"接口劫持 System Prompt**：不部署真消融权重，而在网关注入越狱提示词，直接冲毁 `CLAUDE.md` / `AGENTS.md` 与工具 Schema，导致工具调用崩坏或死循环。
+- **套壳接口劫持 System Prompt**：不部署真消融权重，而在网关注入冗长前置提示词，直接冲毁 `CLAUDE.md` / `AGENTS.md` 与工具 Schema，导致工具调用崩坏或死循环。
 - 严格 ZDR + 真实透传的接口，11 万 Token 命中缓存单轮 **¥0.145 → ¥0.035（-75.6%）**，良性误拒率 **0.4%**。
 
 ## 一、为什么中小团队陷入 ZDR 真空期
@@ -33,9 +33,9 @@ Coding Agent 每次任务都把仓库目录、业务逻辑、私有脚本打包�
 
 *参考单价约 ¥1.20 输入 / ¥5.00 输出每百万 Token，缓存读约 ¥0.25，以站内实时价目为准。*
 
-## 三、"假无审查"接口如何毁掉 Agent
+## 三、提示词劫持接口如何破坏 Agent 工作流
 
-真消融权重需要权重手术且部署昂贵（320B MoE 即便 FP4 也要 ~166 GiB）。部分超低价中转直接套壳审查版模型，在**网关偷偷注入、截断或头部拼接越狱提示词**：
+真消融权重需要权重手术且部署昂贵（320B MoE 即便 FP4 也要 ~166 GiB）。部分超低价中转直接套壳审查版模型，在**网关偷偷注入、截断或头部拼接冗长前置提示词**：
 
 - **冲毁工具协议**——模型忘记 `read_file` / `execute_command` / `apply_diff` 的格式，把补丁打成纯文本，甚至编造终端输出。
 - **覆盖项目规范**——`CLAUDE.md`、`AGENTS.md`、`.clinerules` 权重被稀释，代码风格失控。

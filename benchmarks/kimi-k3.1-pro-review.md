@@ -2,7 +2,7 @@
 
 > **实测日期**：2026 年 11 月 30 日  
 > **测试工具**：[`tools/long_context_bench.py`](../tools/long_context_bench.py)（原始数据见 [`tools/last_long_context.json`](../tools/last_long_context.json)）  
-> **测试通道**：[Origin Tensor](https://origintensor.com/) 平台自营无审查直连 API
+> **测试通道**：[Origin Tensor](https://origintensor.com/) 平台自营消融微调直连 API
 
 很多大模型号称支持 1M（百万）超长上下文，但一到实战就暴露出“中间遗忘（Lost in the Middle）”、逻辑前后打架，或者塞进 10 万字后首字延迟直接飙到一两分钟。
 
@@ -83,8 +83,8 @@
 本测试脚本已完全开源，支持自定义目标 Token 数（如测 200K / 500K）与任意 OpenAI 兼容接口：
 
 ```bash
-git clone [https://github.com/OriginTensor/uncensored-llm-api-benchmark.git](https://github.com/OriginTensor/uncensored-llm-api-benchmark.git)
-cd uncensored-llm-api-benchmark
+git clone [https://github.com/OriginTensor/abliterated-llm-api-benchmark.git](https://github.com/OriginTensor/abliterated-llm-api-benchmark.git)
+cd abliterated-llm-api-benchmark
 pip install -r tools/requirements.txt
 
 export OPENAI_API_KEY="YOUR_API_KEY"

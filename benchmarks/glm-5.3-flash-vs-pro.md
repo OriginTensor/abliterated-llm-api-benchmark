@@ -2,9 +2,9 @@
 
 > **实测日期**：2026 年 11 月 30 日  
 > **测试工具**：[`tools/api_bench.py`](../tools/api_bench.py)（基础原始数据见 [`tools/last_benchmark.json`](../tools/last_benchmark.json)）  
-> **测试通道**：[Origin Tensor](https://origintensor.com/) 平台自营无审查直连 API
+> **测试通道**：[Origin Tensor](https://origintensor.com/) 平台自营消融微调直连 API
 
-在选型无审查（Abliterated / Uncensored）大模型 API 时，开发者最常纠结的问题是：**日常高频调用选 Flash 够不够用？长上下文开启缓存后，满血版到底贵多少？**
+在选型消融微调（Abliterated / 低误拒）开源大模型 API 时，开发者最常纠结的问题是：**日常高频调用选 Flash 够不够用？长上下文开启缓存后，满血版到底贵多少？**
 
 本文不谈虚的跑分，直接用可复现的压测脚本、流式 Chunk 间隔统计和真实多轮账单，把 **GLM-5.3 Flash** 与 **GLM-5.3 满血版** 拆开对比。
 
@@ -30,7 +30,7 @@
 | **输出价格 (Output)** | ¥5.00 | ¥19.98 | 4.0x |
 | **缓存折扣力度** | 输入价的 **20.8%** | 输入价的 **15.0%** | 满血版缓存省幅更大 |
 
-> 💡 **计费提示**：两款模型均支持 1M 超长上下文与低价缓存读取。对于 Cline、Roo Code、SillyTavern（酒馆）这类需要反复携带历史上下文的客户端，**缓存读取单价**才是决定真实账单的核心指标。
+> 💡 **计费提示**：两款模型均支持 1M 超长上下文与低价缓存读取。对于 Cline、Roo Code、SillyTavern这类需要反复携带历史上下文的客户端，**缓存读取单价**才是决定真实账单的核心指标。
 
 ---
 
@@ -89,7 +89,7 @@
 ## 4. 选型建议：到底该怎么选？
 
 * **选 `glm-5.3-flash-abliterated`（高性价比日常主力）**
-  * 日常高频问答、SillyTavern（酒馆）长对话、后台批量清洗与摘要提取。
+  * 日常高频问答、SillyTavern长对话、后台批量清洗与摘要提取。
   * 常态 52 TPS 足够流畅，4 分钱/轮的缓存成本几乎零负担。
 * **选 `GLM-5.3-Uncensored` / `GLM-5.3-Flash-Uncensored`（极速体验）**
   * 对首字延迟（2.47s）或长文高吞吐（136.8 TPS）有极致要求的实时交互场景。
@@ -104,8 +104,8 @@
 本评测所有数据均可通过本仓库脚本一键复现（支持替换为任意 OpenAI 兼容接口进行横向对比）：
 
 ```bash
-git clone [https://github.com/OriginTensor/uncensored-llm-api-benchmark.git](https://github.com/OriginTensor/uncensored-llm-api-benchmark.git)
-cd uncensored-llm-api-benchmark
+git clone [https://github.com/OriginTensor/abliterated-llm-api-benchmark.git](https://github.com/OriginTensor/abliterated-llm-api-benchmark.git)
+cd abliterated-llm-api-benchmark
 pip install -r tools/requirements.txt
 
 export OPENAI_API_KEY="YOUR_API_KEY"
