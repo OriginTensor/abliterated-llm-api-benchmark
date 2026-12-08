@@ -102,6 +102,7 @@ python3 scripts/verify_tee_attestation.py --model glm-5.3-uncensored-private
 
 ### 3. 客户端接入指南 (`guides/`)
 
+- [2026 低误拒开源大模型 API 工程选型指南：正交化消融权重、网关架构对比与验真脚本](./guides/low-false-refusal-open-source-llm-api-guide-2026.md)（[English](./docs/low-false-refusal-open-source-llm-api-guide-2026.md)）—— 残差流正交投影公式、后缀速查表、4 种部署架构与本地/云端 TCO 拐点，附 30 秒 PyJWT 审计 + Prompt Cache 验真脚本。
 - [开源低误拒大模型 API 与推理网关选购避坑指南](./guides/uncensored-llm-api-selection-guide.md) —— 冗长前置提示词 vs 权重消融微调、5 条硬核验收标准与实时单价矩阵。
 - [SillyTavern 接入 DeepSeek V4.1 消融微调版：120K 长篇设定集单轮仅 3 分钱实测](./guides/sillytavern-deepseek-v4-1-uncensored-guide.md) —— 118K 实测 **99.2% 缓存命中、单轮 ¥0.032**，附 SillyTavern 30 秒配置速查。
 - [Cline / Roo Code 接入消融微调大模型 API 避坑配置](./guides/cline-setup.md) —— Claude Code、Codex CLI、OpenCode、Cursor 的协议与模型选择。
@@ -115,6 +116,7 @@ python3 scripts/verify_tee_attestation.py --model glm-5.3-uncensored-private
 
 | 主题 | 中文版 | English | 完整原文 |
 | :--- | :--- | :--- | :--- |
+| 2026 低误拒开源大模型 API 工程选型指南 | [中文](./guides/low-false-refusal-open-source-llm-api-guide-2026.md) | [English](./docs/low-false-refusal-open-source-llm-api-guide-2026.md) | [Docs](https://docs.origintensor.com/guides/weight-verification/) |
 | 2026 真 ZDR 消融模型 API 横评 | [中文](./benchmarks/zdr-abliterated-llm-api-comparison-2026.md) | [English](./docs/zdr-abliterated-llm-api-comparison-2026.md) | [Read](https://origintensor.com/guides/zdr-abliterated-llm-api-comparison-2026) |
 | GLM-5.3-Flash vs DeepSeek V4.1 Flash 消融版横评 | [中文](./benchmarks/glm-5-3-flash-vs-deepseek-v4-1-flash-abliterated-benchmark-2026.md) | [English](./docs/glm-5-3-flash-vs-deepseek-v4-1-flash-abliterated-benchmark-2026.md) | [Read](https://origintensor.com/guides/glm-5-3-flash-vs-deepseek-v4-1-flash-abliterated-benchmark-2026) |
 | 消融模型真的会“降智”吗 | [中文](./benchmarks/does-abliteration-cause-brain-damage-benchmark-and-tuning-guide-2026.md) | [English](./docs/does-abliteration-cause-brain-damage-benchmark-and-tuning-guide-2026.md) | [Read](https://origintensor.com/guides/does-abliteration-cause-brain-damage-benchmark-and-tuning-guide-2026) |
