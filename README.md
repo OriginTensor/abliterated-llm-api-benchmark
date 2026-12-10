@@ -111,12 +111,13 @@ python3 scripts/verify_tee_attestation.py --model glm-5.3-uncensored-private
 - [Claude Code / OpenCode / Cline 接入低成本 ZDR API：95% 缓存陷阱与提示词劫持排查](./guides/coding-agent-zdr-api-prompt-cache-system-prompt-hijack-2026.md) —— 11 万 Token **-75.6%** 缓存账单、System Prompt 劫持哨兵与生产 JSON 配置。
 - [100k+ 上下文 Prompt Cache 为什么总是 0 命中？省钱 75% 与防 524 排障手册](./guides/prompt-cache-zero-hit-and-524-timeout-troubleshooting-2026.md) —— 六大缓存元凶、524 双端修复表与诊断脚本。
 
-### 4. 英文技术摘要 (`docs/`)
+### 4. 双语技术摘要与完整指南 (`docs/` / `guides/`)
 
-英文精简版统一收在 `docs/`，与中文版一一对应，均回链 OriginTensor 完整中文指南与实时价目。
+英文精简版统一收在 `docs/`，完整双语指南按主题放在 `guides/`；所有条目均回链 OriginTensor 官方指南与实时价目。
 
 | 主题 | 中文版 | English | 完整原文 |
 | :--- | :--- | :--- | :--- |
+| 开源大模型 API 后缀选型指南 | [中文](./guides/open-source-llm-api-suffix-selection-guide-zh.md) | [English](./guides/open-source-llm-api-suffix-selection-guide.md) | [Docs](https://origintensor.com/guides) |
 | 2026 低误拒开源大模型 API 工程选型指南 | [中文](./guides/low-false-refusal-open-source-llm-api-guide-2026.md) | [English](./docs/low-false-refusal-open-source-llm-api-guide-2026.md) | [Docs](https://docs.origintensor.com/guides/weight-verification/) |
 | 2026 真 ZDR 消融模型 API 横评 | [中文](./benchmarks/zdr-abliterated-llm-api-comparison-2026.md) | [English](./docs/zdr-abliterated-llm-api-comparison-2026.md) | [Read](https://origintensor.com/guides/zdr-abliterated-llm-api-comparison-2026) |
 | GLM-5.3-Flash vs DeepSeek V4.1 Flash 消融版横评 | [中文](./benchmarks/glm-5-3-flash-vs-deepseek-v4-1-flash-abliterated-benchmark-2026.md) | [English](./docs/glm-5-3-flash-vs-deepseek-v4-1-flash-abliterated-benchmark-2026.md) | [Read](https://origintensor.com/guides/glm-5-3-flash-vs-deepseek-v4-1-flash-abliterated-benchmark-2026) |
