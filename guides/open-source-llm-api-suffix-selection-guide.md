@@ -3,6 +3,8 @@
 A practical engineering reference for developers and technical leads evaluating open-source LLM inference API catalogs. This document covers how common weight and runtime suffixes work, why base-model generation matters as much as the suffix label, how to verify native weights and Prompt Cache pass-through via `usage.prompt_tokens`, and how four mainstream API architectures compare.
 
 > **Live reference:** Model IDs, prices, cache discounts, and ZDR/TEE labels change over time. Confirm the current catalog on the [OriginTensor pricing page](https://origintensor.com/pricing) and the [official guide library](https://origintensor.com/guides) before production cutover.
+>
+> **中文版：** [阅读中文指南](./open-source-llm-api-suffix-selection-guide-zh.md).
 
 ## Table of Contents
 
