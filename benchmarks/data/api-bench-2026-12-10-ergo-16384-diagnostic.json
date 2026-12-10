@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "started_at": "2026-12-10T14:08:50+00:00",
+  "finished_at": "2026-12-10T14:08:59+00:00",
+  "config": {
+    "base_url": "https://api.origintensor.com/v1",
+    "runs_per_model": 1,
+    "timeout_seconds": 180.0,
+    "interval_seconds": 2.0,
+    "max_tokens": 16384,
+    "temperature": 0.2,
+    "stream": true,
+    "stream_options": {
+      "include_usage": true
+    },
+    "prompt": "请详细解释 Transformer 架构中 KV Cache 的工作原理，并给出一段简短的 Python 伪代码示例。请用约 400~600 个汉字作答，直接给结论和示例，不要展开冗长的思维过程。"
+  },
+  "summary": [
+    {
+      "model": "Ergo-1.0-Abliterated",
+      "runs": 1,
+      "successes": 1,
+      "failures": 0,
+      "success_rate": 1.0,
+      "avg_ttft_seconds": 6.7072,
+      "avg_tps": 914.42,
+      "avg_total_seconds": 8.2536,
+      "avg_completion_tokens": 1414.0,
+      "token_sources": [
+        "usage"
+      ],
+      "truncated_count": 0,
+      "error_counts": {}
+    }
+  ],
+  "results": [
+    {
+      "success": true,
+      "status": "ok",
+      "ttft_seconds": 6.7072,
+      "total_seconds": 8.2536,
+      "generation_seconds": 1.5463,
+      "tps": 914.42,
+      "completion_tokens": 1414,
+      "token_source": "usage",
+      "content_chars": 1015,
+      "reasoning_chars": 3524,
+      "finish_reason": "stop",
+      "truncated": false,
+      "usage": {
+        "prompt_tokens": 64,
+        "completion_tokens": 1414,
+        "total_tokens": 1478,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 936
+        }
+      },
+      "error_type": null,
+      "error_message": null,
+      "model": "Ergo-1.0-Abliterated",
+      "run": 1
+    }
+  ]
+}

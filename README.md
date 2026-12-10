@@ -134,24 +134,37 @@ python3 scripts/verify_tee_attestation.py --model glm-5.3-uncensored-private
 
 ---
 
-## 📊 平台自营消融微调模型实测基准（2026-11-30）
+## 📊 平台自营消融微调模型实测基准（2026-12-10）
 
-> 测试环境：统一中文技术 Prompt，每个模型连续测试 3 轮（`max_tokens=8192`，`temperature=0.2`），数据由本仓库 `tools/api_bench.py` 实测生成。
+> 测试时间：2026-12-10 21:57:53–22:08:41 CST（UTC 13:57:53–14:08:41）。统一中文技术 Prompt，每个模型连续测试 3 轮（`stream=True`、`max_tokens=8192`、`temperature=0.2`、`timeout=180s`、`interval=2s`），无额外 System Prompt，数据由本仓库 `tools/api_bench.py` 实测生成。原始数据：[主基准 JSON](./benchmarks/data/api-bench-2026-12-10.json)。
 
 | 模型 ID (Model ID) | 成功率 | 平均首字 (TTFT) | 平均总耗时 | 平均输出 Tokens | 平均速度 (TPS) | 特点与适用场景 |
 | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
-| `GLM-5.3-Uncensored` | 100% | **2.47s** | 12.90s | 597 | 57.6 | **首字最快**，适合高频交互对话 |
-| `glm-5.3-flash-abliterated` | 100% | **3.23s** | 24.36s | 644 | **40.6** *(稳态 ~52)* | **性价比之王**，极低价且常态出字流畅 |
-| `deepseek-v4.1-flash-abliterated-fast` | 100% | 5.36s | **7.65s** | 633 | 275.5 | **总耗时最短**，适合自动化脚本与高并发 |
-| `DeepSeek-V4.1-Flash-1017-Uncensored` | 100% | 7.07s | 9.40s | 864 | 384.6 | 极速输出，综合响应极快 |
-| `DeepSeek-V4.1-Flash-1017-Heretic-Thinking` | 100% | 5.65s | 9.69s | 649 | 161.1 | 轻量推理模型，思考快、延迟低 |
-| `GLM-5.3-Flash-Uncensored` | 100% | 9.47s* | 12.92s | 1767 | 136.8 (端到端) | 长文高吞吐，批量生成利器 |
-| `abliterated-model-large` | 100% | 10.54s* | 12.72s | 2451 | 192.7 (端到端) | 深度推理，长思考后爆发输出 |
-| `abliterated-model` | 100% | 17.03s* | 17.90s | 4445 | 248.3 (端到端) | 超长思考链，适合复杂逻辑任务 |
-| `glm-5.3-abliterated` | 100% | 7.00s | 31.42s | 598 | 25.4 | 满血版主力，高质量代码与长文 |
-| `kimi-k3.1-pro-abliterated` | 100% | 34.32s* | 46.03s | 1209 | 121.2 | 深度长上下文分析与多轮续写 |
+| `ling-3.2-flash-abliterated` | 100% | 5.77s* | 10.00s | 768 | 76.7 (端到端) | 新增消融 Flash，适合高频低误拒对话与快速原型 |
+| `Ergo-1.0-Abliterated` | 100% | 8.35s* | 9.75s | 2075 | 212.9 (端到端) | 新增消融推理版，适合复杂问答与编码；8192 与 16384 本次均有正文 |
+| `GLM-5.3-Uncensored` | 100% | **2.51s*** | 7.58s | 588 | 77.5 (端到端) | **首字最快**，适合高频交互对话 |
+| `glm-5.3-flash-abliterated` | 100% | 3.17s* | 8.50s | 635 | 74.7 (端到端) | 低价消融 Flash，适合日常对话与批量任务 |
+| `deepseek-v4.1-flash-abliterated-fast` | 100% | 5.36s* | 9.98s | 601 | 60.2 (端到端) | 总耗时较短，适合自动化脚本与高并发 |
+| `DeepSeek-V4.1-Flash-1017-Uncensored` | 100% | 11.67s* | 14.95s | 599 | 40.1 (端到端) | 低误拒高速输出，适合交互式生成 |
+| `DeepSeek-V4.1-Flash-1017-Heretic-Thinking` | 100% | 4.64s* | 10.16s | 767 | 75.4 (端到端) | 轻量推理，适合速度与思考平衡 |
+| `GLM-5.3-Flash-Uncensored` | 100% | 5.39s* | 13.94s | 632 | 45.4 (端到端) | 低误拒 Flash，适合高频批量生成 |
+| `abliterated-model-large` | 100% | 12.91s* | 15.64s | 2195 | 140.4 (端到端) | 深度推理，适合复杂逻辑与长输出 |
+| `abliterated-model` | 100% | 23.13s* | 24.22s | 5395 | 222.8 (端到端) | 超长思考链，适合高难度推理任务 |
+| `glm-5.3-abliterated` | 100% | 11.68s | 42.03s | 652 | 39.0 (解码) | 满血消融版，适合高质量代码与长文 |
+| `kimi-k3.1-pro-abliterated` | 100% | 17.66s* | 25.76s | 893 | 34.7 (端到端) | 深度长上下文分析与多轮续写 |
 
-*\*注：带星号的推理型模型 TTFT 为“思考结束至首字输出”耗时；其 TPS 采用 `总 Tokens / 总耗时`（端到端吞吐）计算，避免因思考后正文突发输出导致数值虚高。`glm-5.3-flash-abliterated` 已更新为最新 3 轮复测数据（稳态约 52 TPS，单轮偶发上游波动拉低均值）。*
+*\*注：带星号的推理型模型 TTFT 为“思考结束至正文首字”耗时；其 TPS 采用端到端口径 `平均输出 Tokens / 平均总耗时`。非推理模型 TPS 采用解码阶段口径 `completion_tokens / (总耗时 - TTFT)`。输出 Tokens 来自上游 `usage.completion_tokens`，推理模型包含 reasoning tokens。*
+
+### Ergo-1.0-Abliterated 8192 / 16384 独立诊断
+
+> 两组使用同一 Prompt 与参数，分别保存、分别统计，不合并为同一个数据点。原始数据：[Ergo 16384 诊断 JSON](./benchmarks/data/api-bench-2026-12-10-ergo-16384-diagnostic.json)。
+
+| max_tokens | 轮数 | 成功率 | 平均 TTFT | 平均总耗时 | 平均输出 Tokens | 端到端 TPS | finish_reason | 平均正文字符 |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- | :---: |
+| 8192 | 3 | 100% | 8.35s | 9.75s | 2075 | 212.9 | `stop` × 3 | 899 |
+| 16384 | 1 | 100% | 6.71s | 8.25s | 1414 | 171.3 | `stop` × 1 | 1015 |
+
+本次 8192 主基准未复现“空正文 + `finish_reason=length`”截断，三次均正常返回正文；16384 独立单轮诊断也正常返回正文。主基准 36/36 请求成功，无超时、鉴权失败、断流或 `length` 截断。
 
 ---
 
