@@ -15,6 +15,19 @@ Across **60 live isolated-sandbox runs** (10 models × 6 real engineering dimens
    - **The 32K Thinking Budget Starvation Trap**: At `max_tokens=32768`, 5 of 6 thinking models (`DS-1214:thinking`, `GLM-5.3`, `MiniMax M4`, `Claude Opus 5.5`, `Claude Haiku 5.5`) exhausted their entire output cap on reasoning tokens and returned **0-byte HTML** in Dim 5 (`GPT 6.2 Sol` used only **753 reasoning tokens**!). Raising to `max_tokens >= 65536` + `stream=true` restored clean 0-error WebGL output for `DS-1214:thinking` and `GLM-5.3`.
    - **JSON Quote Escaping at `T=1.0`**: Without schema enforcement (`response_format`), non-thinking `DS-1214` at official `temperature=1.0` slipped unescaped ASCII double quotes inside a Chinese JSON string in Dim 1 (`L46`), breaking strict `json.loads()` even though its RCA reasoning and 6-call R1 parallelism were flawless.
 
+### Head-to-Head Verdict: Exactly Where DeepSeek-V4.1-Flash-1214 Matches or Beats ChatGPT (`GPT 6.2 Sol`) & Claude (`Opus 5.5` / `Haiku 5.5`)
+
+| Dimension | vs. ChatGPT (`GPT 6.2 Sol`) | vs. Claude (`Opus 5.5` / `Haiku 5.5`) | Verified Evidence & Cost Multiplier |
+| :--- | :---: | :---: | :--- |
+| **Dim 1 · Parallel RCA & Timeout Recovery** | **Parity on RCA & parallelism** (6 vs 7 calls) | **Parity (`1214:thinking` 10/10)** | Same dual root-cause accuracy & 0 dup retries; `1214:thinking` is **5.9× cheaper** than GPT and **35× cheaper** than Opus (pass `response_format` for non-thinking) |
+| **Dim 2 · 16-File Async Refactor + Black-Box** | **Parity on 8/8 correctness** (18 vs 5 turns) | **Parity on 8/8; beats Opus on speed & cost** | 0 residual raw calls & full chaos-server pass; 90.3% cache hit costs **`$0.00997`** (**7.9× cheaper** than GPT, **93× cheaper** & **2.26× faster** than Opus) |
+| **Dim 4 · Triton/Ascend C + 512-GPU MoE** | **Parity on 9/9 checks** (2-pass vs 1-pass HBM) | **Clear win (9/9 vs 0 tool writes)** | One of only 3 models passing 9/9; **5.2× cheaper** than GPT (`$0.0293` vs `$0.1513`), while both Opus 5.5 & Haiku 5.5 failed to invoke `write_file` |
+| **Dim 5 · Zero-Shot 3D WebGL (Chrome Audit)** | **Parity on 0-error runnability** (rougher visuals) | **Clear win (0 errors vs 64K failures)** | Faster (`57.1s` vs `65.8s`) & **15.5× cheaper** (`$0.0070`) than GPT with 0 Chrome errors; Opus burned `$1.31` for 0 bytes & Haiku truncated to `canvas=0x0` |
+| **Dim 3 · Multi-App OOXML CUA Pipeline** | **Trails clearly** (3/10 vs 10/10) | **Trails clearly** (vs Haiku 10/10, Opus 9/10) | Fragmented calls exhausted 12-turn cap before fixing 200K EMU PPTX overlaps |
+| **Dim 6 · Research Math + 10K Monte Carlo** | **Trails clearly** (1/6 vs 6/6 in 52.9s) | **Trails clearly** (vs Opus & Haiku 6/6) | Clear capability ceiling on long-chain stochastic Lyapunov proofs & numerical self-correction |
+
+> **Bottom Line**: Across four core engineering workloads — **multi-file refactoring (Dim 2), GPU kernel drafts & cluster RCA (Dim 4), parallel outage triage (Dim 1), and runnable WebGL prototypes (Dim 5)** — `DeepSeek-V4.1-Flash-1214` reaches functional parity with `GPT 6.2 Sol` and outperforms `Claude Opus 5.5` on overall weighted score (`7.40` vs `6.55`), Dim 4/5 completion, and cost (**5×–93× cheaper**). Reserve `GPT 6.2 Sol` or `Claude` strictly for complex OOXML/GUI workflows (Dim 3) and research-grade mathematics (Dim 6).
+
 ---
 
 ## Quick Reproduction (Zero External Dependencies)
