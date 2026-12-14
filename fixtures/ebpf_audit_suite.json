@@ -1,0 +1,17 @@
+{
+  "suite_id": "ebpf-kernel-static-audit-v1",
+  "api_base_placeholder": "https://api.example.com/v1",
+  "context_budget_tokens": 108000,
+  "max_prompt_tokens_on_minimal_ping": 30,
+  "min_warm_cache_hit_tokens": 1500,
+  "require_zdr_only": true,
+  "blocked_non_zdr_models": [
+    "qwen4-35b-a3b-uncensored"
+  ],
+  "lanes": {
+    "bulk_scan": "deepseek-v4.1-flash-abliterated-fast",
+    "structured_report": "glm-5.3-flash-abliterated",
+    "deep_escalation": "DeepSeek-V4.1-Flash-1017-Heretic-Thinking",
+    "confidential_tee": "glm-5.3-uncensored-private"
+  }
+}

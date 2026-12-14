@@ -102,6 +102,7 @@ python3 scripts/verify_tee_attestation.py --model glm-5.3-uncensored-private
 
 ### 3. 客户端接入指南 (`guides/`)
 
+- [Cyber 后缀 vs. 消融微调开源大模型 API 评测手册（HeimdaLLM 与 Kimi K3.1 Pro Cyber）](./guides/cyber-suffix-vs-abliterated-llm-api-bench-zh.md)（[English](./guides/cyber-suffix-vs-abliterated-llm-api-bench.md)）—— 108K Linux 内核与 eBPF 静态审校基准、7 类后缀机制表、4 方架构横评、符号化多轮缓存成本模型与 CI 门禁清单（`fixtures/ebpf_audit_suite.json`）。
 - [2026 低误拒开源大模型 API 工程选型指南：正交化消融权重、网关架构对比与验真脚本](./guides/low-false-refusal-open-source-llm-api-guide-2026.md)（[English](./docs/low-false-refusal-open-source-llm-api-guide-2026.md)）—— 残差流正交投影公式、后缀速查表、4 种部署架构与本地/云端 TCO 拐点，附 30 秒 PyJWT 审计 + Prompt Cache 验真脚本。
 - [开源大模型 API 后缀选型指南](./guides/open-source-llm-api-suffix-selection-guide-zh.md)（[English](./guides/open-source-llm-api-suffix-selection-guide.md)）—— Base/Instruct、abliterated、uncensored、heretic、fast/thinking/TEE 后缀机制与 4 类 API 架构对比，附 Ruby 双轮 `usage.prompt_tokens` / Prompt Cache 透传验真脚本。
 - [Amazon Ergo 1.1T vs. 39 张量定向消融：MoE 许可审计与 WASI 工具调用评测手册](./guides/amazon-ergo-1-1t-abliteration-eval-harness-zh.md)（[English](./guides/amazon-ergo-1-1t-abliteration-eval-harness.md)）—— 39 张量 BF16 正交投影机理、`626 GB` MXFP4 显存门槛、Amazon Ergo Open-Weights License 约束与后缀消歧，附零依赖 WASI 沙箱能力审计 CLI（`scripts/ergo_eval_cli.py`）。
@@ -119,6 +120,7 @@ python3 scripts/verify_tee_attestation.py --model glm-5.3-uncensored-private
 
 | 主题 | 中文版 | English | 完整原文 |
 | :--- | :--- | :--- | :--- |
+| Cyber 后缀 vs. 消融微调开源大模型 API 评测手册 | [中文](./guides/cyber-suffix-vs-abliterated-llm-api-bench-zh.md) | [English](./guides/cyber-suffix-vs-abliterated-llm-api-bench.md) | [Pricing](https://origintensor.com/pricing) / [EN](https://origintensor.com/en/pricing) |
 | 开源大模型 API 后缀选型指南 | [中文](./guides/open-source-llm-api-suffix-selection-guide-zh.md) | [English](./guides/open-source-llm-api-suffix-selection-guide.md) | [Docs](https://origintensor.com/guides) |
 | Amazon Ergo 1.1T vs. 39 张量定向消融与 WASI 评测手册 | [中文](./guides/amazon-ergo-1-1t-abliteration-eval-harness-zh.md) | [English](./guides/amazon-ergo-1-1t-abliteration-eval-harness.md) | [ZH](https://origintensor.com/guides/amazon-ergo-1-1t-abliterated-moe-guide) / [EN](https://origintensor.com/en/guides/amazon-ergo-1-1t-abliterated-moe-guide) |
 | DeepSeek V4.1 Flash 1017（TEE）vs. Abliterated Fast 评测手册 | [中文](./guides/deepseek-v41-flash-1017-tee-evaluation-harness-zh.md) | [English](./guides/deepseek-v41-flash-1017-tee-evaluation-harness.md) | [Docs](https://origintensor.com/guides) |
