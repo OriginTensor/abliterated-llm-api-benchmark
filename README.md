@@ -120,6 +120,7 @@ python3 scripts/verify_tee_attestation.py --model glm-5.3-uncensored-private
 
 | 主题 | 中文版 | English | 完整原文 |
 | :--- | :--- | :--- | :--- |
+| **DeepSeek-V4.1-Flash-1214 六维实战评测与源码级复盘（60 组实跑 + Chrome WebGL 实拍）** | [中文](./guides/deepseek-v4-1-flash-1214-6dim-benchmark-zh.md) | [English](./guides/deepseek-v4-1-flash-1214-6dim-benchmark.md) | [官网深度版](https://origintensor.com/guides/deepseek-v4-1-flash-1214-benchmark) |
 | Cyber 后缀 vs. 消融微调开源大模型 API 评测手册 | [中文](./guides/cyber-suffix-vs-abliterated-llm-api-bench-zh.md) | [English](./guides/cyber-suffix-vs-abliterated-llm-api-bench.md) | [Pricing](https://origintensor.com/pricing) / [EN](https://origintensor.com/en/pricing) |
 | 开源大模型 API 后缀选型指南 | [中文](./guides/open-source-llm-api-suffix-selection-guide-zh.md) | [English](./guides/open-source-llm-api-suffix-selection-guide.md) | [Docs](https://origintensor.com/guides) |
 | Amazon Ergo 1.1T vs. 39 张量定向消融与 WASI 评测手册 | [中文](./guides/amazon-ergo-1-1t-abliteration-eval-harness-zh.md) | [English](./guides/amazon-ergo-1-1t-abliteration-eval-harness.md) | [ZH](https://origintensor.com/guides/amazon-ergo-1-1t-abliterated-moe-guide) / [EN](https://origintensor.com/en/guides/amazon-ergo-1-1t-abliterated-moe-guide) |
@@ -137,6 +138,29 @@ python3 scripts/verify_tee_attestation.py --model glm-5.3-uncensored-private
 | SillyTavern 接入 DeepSeek V4.1 消融微调版 | [中文](./guides/sillytavern-deepseek-v4-1-uncensored-guide.md) | — | [Read](https://origintensor.com/guides/sillytavern-deepseek-v4-1-uncensored-guide) |
 | 无状态 ZDR 架构与账本 Schema 说明 | [中文](./docs/zdr-architecture.md) | [English](./docs/zdr-architecture-en.md) | [Read](https://origintensor.com/privacy#verifiable-zdr-tee) |
 | 安全策略与 Intel TDX 远程证明规范 | [中文](./SECURITY.md) | [English](./docs/security-en.md) | [Read](https://origintensor.com/.well-known/security.txt) |
+
+---
+
+## 🏆 DeepSeek-V4.1-Flash-1214 六维多模型实战评测（2026-12-15 · 60 组实跑 + Chrome WebGL）
+
+> 统一纯标准库 SSE 多轮工具沙盒（[`scripts/bench_ds1214_6dim.py`](./scripts/bench_ds1214_6dim.py)）+ 真实 Headless Chrome WebGL 终审（[`scripts/verify_dim5_chrome_webgl.py`](./scripts/verify_dim5_chrome_webgl.py)）。完整中英双语源码级复盘：[简体中文](./guides/deepseek-v4-1-flash-1214-6dim-benchmark-zh.md) ｜ [English](./guides/deepseek-v4-1-flash-1214-6dim-benchmark.md) ｜ [官网图文版](https://origintensor.com/guides/deepseek-v4-1-flash-1214-benchmark) ｜ [原始 JSON 与代码样本](./benchmarks/data/ds1214-6dim-2026-12-15/)。
+
+| 模型 | 五维加权 | Chrome 终审 Pass@1 | 16 文件重构 (Dim 2) | Triton/Ascend/MoE (Dim 4) | 3D WebGL (Dim 5) | 研究数学+MC (Dim 6) | 六维总成本 |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **GPT 6.2 Sol** | **9.35** | **6/6** | 8/8 (5 轮 · 51s) | 9/9 (真单次 HBM 融合) | 0 错 (视觉 #1) | 6/6 (MC 0.83%) | `$0.6105` |
+| **Kimi K3.1 Pro** | **7.83** | **5/6** | 8/8 (14 轮) | 1/9 | 0 错 (视觉 #2) | 6/6 (MC 0.25%) | `$1.2864` |
+| **Claude Haiku 5.5** | **7.78** | **4/6** | 8/8 (8 轮) | 1/9 | 64K 截断 | 6/6 (2 次自纠) | `$0.0960` |
+| **DeepSeek-V4.1-Flash-1214** | **7.40** | **3/6** | **8/8 (90.3% 缓存 · `$0.00997`)** | **9/9 (5 轮 · `$0.0293`)** | **0 错 (57s · `$0.0070`)** | 1/6 (撞 12 轮上限) | **`$0.0594`** |
+| **GLM-5.3** | **7.30** | **2/6** | 7/8 (L124 熔断 Bug) | 8/9 | 64K 0 错 (7/8) | 4/6 (MC 0.30%) | `$0.1907` |
+| **Ember 1.1** | **7.25** | **4/6** | 8/8 (13 轮) | 9/9 (611s) | 0 字节 | 4/6 (MC 0.29%) | `$0.0693` |
+| **Claude Opus 5.5** | **6.55** | **3/6** | 8/8 (10 轮 · `$0.927`) | 1/9 | 64K 耗尽 (`$1.31`) | 6/6 (MC 0.30%) | `$3.6849` |
+| **DeepSeek-V4.1-Flash-1017** | **6.53** | **2/6** | 8/8 (13 轮) | 8/9 (梯度错 `0.055`) | L1050 `SyntaxError` 崩溃 | 1/6 | `$0.0490` |
+
+- **一键复现六维离线自检与真机实测**：
+  ```bash
+  python3 scripts/bench_ds1214_6dim.py --self-test
+  OPENAI_API_KEY="YOUR_KEY" python3 scripts/bench_ds1214_6dim.py dim1 dim2 dim4 --model-id deepseek-v4.1-flash-1017 --temp 1.0 --top-p 1.0
+  ```
 
 ---
 

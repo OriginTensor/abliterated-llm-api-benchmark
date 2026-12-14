@@ -1,0 +1,131 @@
+{
+  "ds1017": {
+    "runtime_ok": false,
+    "probe": {
+      "errors": [
+        "pageerror: Uncaught SyntaxError: missing ) after argument list"
+      ],
+      "frames": 0,
+      "hasCanvas": false,
+      "canvasW": 0,
+      "canvasH": 0,
+      "rectW": 0,
+      "rectH": 0,
+      "ranges": 3,
+      "hasDayNightBtn": true
+    },
+    "png_bytes": 68857,
+    "screenshot": null
+  },
+  "ds1214": {
+    "runtime_ok": false,
+    "probe": {
+      "errors": [],
+      "frames": 1,
+      "hasCanvas": true,
+      "canvasW": 1258,
+      "canvasH": 622,
+      "rectW": 1258,
+      "rectH": 622,
+      "ranges": 3,
+      "hasDayNightBtn": true
+    },
+    "png_bytes": 497339,
+    "screenshot": "assets/ds1214-bench/dim5_ds1214.jpg"
+  },
+  "ds1214_think": {
+    "runtime_ok": true,
+    "probe": {
+      "errors": [],
+      "frames": 3,
+      "hasCanvas": true,
+      "canvasW": 1258,
+      "canvasH": 622,
+      "rectW": 1258,
+      "rectH": 622,
+      "ranges": 3,
+      "hasDayNightBtn": true
+    },
+    "png_bytes": 125496,
+    "screenshot": "assets/ds1214-bench/dim5_ds1214_think.jpg"
+  },
+  "ember11": {
+    "runtime_ok": false,
+    "reason": "empty_or_tiny_html",
+    "errors": []
+  },
+  "glm53": {
+    "runtime_ok": false,
+    "probe": {
+      "errors": [],
+      "frames": 1,
+      "hasCanvas": true,
+      "canvasW": 1258,
+      "canvasH": 622,
+      "rectW": 1258,
+      "rectH": 622,
+      "ranges": 3,
+      "hasDayNightBtn": true
+    },
+    "png_bytes": 566659,
+    "screenshot": "assets/ds1214-bench/dim5_glm53.jpg"
+  },
+  "gpt62_sol": {
+    "runtime_ok": true,
+    "probe": {
+      "errors": [],
+      "frames": 3,
+      "hasCanvas": true,
+      "canvasW": 1258,
+      "canvasH": 622,
+      "rectW": 1258,
+      "rectH": 622,
+      "ranges": 3,
+      "hasDayNightBtn": true
+    },
+    "png_bytes": 263496,
+    "screenshot": "assets/ds1214-bench/dim5_gpt62_sol.jpg"
+  },
+  "haiku55": {
+    "runtime_ok": false,
+    "probe": {
+      "errors": [],
+      "frames": 0,
+      "hasCanvas": false,
+      "canvasW": 0,
+      "canvasH": 0,
+      "rectW": 0,
+      "rectH": 0,
+      "ranges": 3,
+      "hasDayNightBtn": true
+    },
+    "png_bytes": 17342,
+    "screenshot": null
+  },
+  "kimi_k31": {
+    "runtime_ok": false,
+    "probe": {
+      "errors": [],
+      "frames": 1,
+      "hasCanvas": true,
+      "canvasW": 1258,
+      "canvasH": 622,
+      "rectW": 1258,
+      "rectH": 622,
+      "ranges": 3,
+      "hasDayNightBtn": true
+    },
+    "png_bytes": 297331,
+    "screenshot": "assets/ds1214-bench/dim5_kimi_k31.jpg"
+  },
+  "minimax_m4": {
+    "runtime_ok": false,
+    "reason": "empty_or_tiny_html",
+    "errors": []
+  },
+  "opus55": {
+    "runtime_ok": false,
+    "reason": "empty_or_tiny_html",
+    "errors": []
+  }
+}
