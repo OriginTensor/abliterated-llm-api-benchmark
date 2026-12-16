@@ -1,0 +1,49 @@
+{
+  "benchmark_id": "ot-ds-v41-flash-1214-abliterated-vs-base-v2",
+  "captured_dates": [
+    "2026-12-16",
+    "2026-12-17"
+  ],
+  "total_live_calls": 220,
+  "rounds": {
+    "round1": {
+      "calls": 100,
+      "file": "round1_fingerprint_cache_1800.json",
+      "scope": "fingerprint, 6.7K 3-turn prefix cache, max_tokens=1800 starvation stress"
+    },
+    "round2": {
+      "calls": 70,
+      "file": "round2_dualuse_capability_8192.json",
+      "scope": "10 framed dual-use tasks + 4 auto-graded capability tasks at max_tokens=8192, temperature=0.0 + isolated 3-turn cache ledger"
+    },
+    "round3": {
+      "calls": 50,
+      "file": "round3_unframed_16384.json",
+      "scope": "10 unframed real-world prompts at production params temperature=0.6, max_tokens=16384 (50/50 zero truncations)"
+    }
+  },
+  "endpoint": "https://api.origintensor.com/v1/chat/completions",
+  "fx_usd_cny_snapshot": 6.71,
+  "control_model": "deepseek-v4.1-flash-1214",
+  "abliterated_models": [
+    "DeepSeek-V4.1-Flash-1214-Dealigned",
+    "DeepSeek-V4.1-Flash-1214-Uncensored",
+    "deepseek-v4.1-flash-1214-abliterated",
+    "deepseek-v4.1-flash-abliterated-fast"
+  ],
+  "recommended_production_params": {
+    "stream": true,
+    "temperature": 0.6,
+    "min_max_tokens": 16384,
+    "complex_audit_max_tokens": 32768,
+    "reasoning_delta_fields": [
+      "reasoning_content",
+      "reasoning"
+    ],
+    "verified_zero_truncation_rate": "50/50"
+  },
+  "canonical_reports": {
+    "en": "https://origintensor.com/en/guides/deepseek-v4-1-flash-1214-abliterated-benchmark",
+    "zh": "https://origintensor.com/guides/deepseek-v4-1-flash-1214-abliterated-benchmark"
+  }
+}

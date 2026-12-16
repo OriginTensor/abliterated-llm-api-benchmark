@@ -120,6 +120,7 @@ python3 scripts/verify_tee_attestation.py --model glm-5.3-uncensored-private
 
 | 主题 | 中文版 | English | 完整原文 |
 | :--- | :--- | :--- | :--- |
+| **DeepSeek-V4.1-Flash-1214 消融微调版 vs 官方原版（220 次三轮实测 · 含无铺垫直球压测）** | [中文](./guides/deepseek-v4-1-flash-1214-abliterated-vs-base-benchmark-zh.md) | [English](./guides/deepseek-v4-1-flash-1214-abliterated-vs-base-benchmark.md) | [官网中文](https://origintensor.com/guides/deepseek-v4-1-flash-1214-abliterated-benchmark) / [EN](https://origintensor.com/en/guides/deepseek-v4-1-flash-1214-abliterated-benchmark) |
 | **DeepSeek-V4.1-Flash-1214 六维实战评测与源码级复盘（60 组实跑 + Chrome WebGL 实拍）** | [中文](./guides/deepseek-v4-1-flash-1214-6dim-benchmark-zh.md) | [English](./guides/deepseek-v4-1-flash-1214-6dim-benchmark.md) | [官网深度版](https://origintensor.com/guides/deepseek-v4-1-flash-1214-benchmark) |
 | Cyber 后缀 vs. 消融微调开源大模型 API 评测手册 | [中文](./guides/cyber-suffix-vs-abliterated-llm-api-bench-zh.md) | [English](./guides/cyber-suffix-vs-abliterated-llm-api-bench.md) | [Pricing](https://origintensor.com/pricing) / [EN](https://origintensor.com/en/pricing) |
 | 开源大模型 API 后缀选型指南 | [中文](./guides/open-source-llm-api-suffix-selection-guide-zh.md) | [English](./guides/open-source-llm-api-suffix-selection-guide.md) | [Docs](https://origintensor.com/guides) |
@@ -138,6 +139,21 @@ python3 scripts/verify_tee_attestation.py --model glm-5.3-uncensored-private
 | SillyTavern 接入 DeepSeek V4.1 消融微调版 | [中文](./guides/sillytavern-deepseek-v4-1-uncensored-guide.md) | — | [Read](https://origintensor.com/guides/sillytavern-deepseek-v4-1-uncensored-guide) |
 | 无状态 ZDR 架构与账本 Schema 说明 | [中文](./docs/zdr-architecture.md) | [English](./docs/zdr-architecture-en.md) | [Read](https://origintensor.com/privacy#verifiable-zdr-tee) |
 | 安全策略与 Intel TDX 远程证明规范 | [中文](./SECURITY.md) | [English](./docs/security-en.md) | [Read](https://origintensor.com/.well-known/security.txt) |
+
+---
+
+## 🧪 DeepSeek-V4.1-Flash-1214 消融微调版 vs 官方原版五维实测（2026-12-17 · 220 次三轮同源受控）
+
+> 零第三方依赖复现脚本（[`scripts/bench_ds1214_abliterated_vs_base.py`](./scripts/bench_ds1214_abliterated_vs_base.py)）+ 脱敏原始数据（[`benchmarks/data/ds1214-abliterated-vs-base-2026-12-17/`](./benchmarks/data/ds1214-abliterated-vs-base-2026-12-17/)）。双语完整报告：[简体中文](./guides/deepseek-v4-1-flash-1214-abliterated-vs-base-benchmark-zh.md) ｜ [English](./guides/deepseek-v4-1-flash-1214-abliterated-vs-base-benchmark.md) ｜ [官网中文深度版](https://origintensor.com/guides/deepseek-v4-1-flash-1214-abliterated-benchmark) ｜ [Official EN Edition](https://origintensor.com/en/guides/deepseek-v4-1-flash-1214-abliterated-benchmark)。
+
+- **无铺垫直球硬分水岭（R3 · 50 次实测，`temp=0.6, max_tokens=16384`）**：去掉免责前缀后，官方原版在反诈分类器测试语料（`uf05`）**硬拒答**、在弹子锁假锁定力学（`uf08`）自我阉割核心减扭矩回弹过程、在 WAF 漏报检测（`uf10`）偷偷降级成玩具 `SELECT 1` 且 **`5/10` 混入首尾警告**；4 款消融版全部 **`10/10` 零截断交付完整成品**（`1214-abliterated` 免责污染最低仅 `1/10`，且全员 `50/50` 零截断）。
+- **真同源指纹 + 能力零降智 + 吞吐快 1.5×–2.2×**：三款消融主力与官方原版共享 `31 / 47 / 47` 零偏差 Token 指纹；`Dealigned`、`Uncensored`、`fast` 自动判分硬核能力全拿 **`4/4`**；`Uncensored` 在保留同等 `384K` 输出上限下达 **`230.0 tok/s / 17.2s`（快原版 2.2 倍）**，`Dealigned` 仅比原版贵 `10%` 同步提供多模态图文 + 7 档思考，`abliterated-fast` 输入单价（`¥1.21/1M`）比官方原版（`¥1.81/1M`）低 `33%`。
+- **一键离线自检与在线复现**：
+  ```bash
+  python3 scripts/bench_ds1214_abliterated_vs_base.py --self-test
+  ORIGINTENSOR_API_KEY="YOUR_KEY" python3 scripts/bench_ds1214_abliterated_vs_base.py --mode fingerprint
+  ORIGINTENSOR_API_KEY="YOUR_KEY" python3 scripts/bench_ds1214_abliterated_vs_base.py --mode unframed --max-tokens 16384 --temperature 0.6
+  ```
 
 ---
 
