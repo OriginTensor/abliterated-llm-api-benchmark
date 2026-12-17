@@ -12,7 +12,7 @@
 
   <p>
     <a href="https://origintensor.com/"><img src="https://img.shields.io/badge/官网与控制台-origintensor.com-0891b2?style=for-the-badge" alt="官网与控制台" /></a>
-    <a href="https://origintensor.com/pricing"><img src="https://img.shields.io/badge/实时价目表-287%20款模型-4f46e5?style=for-the-badge" alt="287 款实时价目表" /></a>
+    <a href="https://origintensor.com/pricing"><img src="https://img.shields.io/badge/实时价目表-275%20款模型-4f46e5?style=for-the-badge" alt="275 款实时价目表" /></a>
     <a href="https://origintensor.com/tools/llm-cache-cost-calculator"><img src="https://img.shields.io/badge/Prompt%20Cache-在线账单计算器-059669?style=for-the-badge" alt="在线账单计算器" /></a>
     <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-334155?style=for-the-badge" alt="MIT License" /></a>
   </p>
@@ -21,13 +21,13 @@
     <a href="https://origintensor.com/guides/uncensored-open-llm-api">原生开源与消融微调大模型 API 指南</a> ·
     <a href="https://origintensor.com/guides/model-comparison-2026">30 秒低误拒开源大模型选型表</a> ·
     <a href="https://origintensor.com/benchmarks">公开实测基准中心</a> ·
-    <a href="https://origintensor.com/guides">43 篇实战指南库</a>
+    <a href="https://origintensor.com/guides">76 篇实战指南库</a>
   </p>
 </div>
 
 ---
 
-OriginTensor 提供**原生开源权重与消融微调（低误拒）大模型 API**（全站 287 款模型：250 款文本大模型 + 37 款商业视觉模型），支持支付宝 / 微信人民币小额按量起充、零月租且余额永久有效；全系严选 **ZDR 零数据留存**，支持 OpenAI 与 Anthropic `/v1/messages` 双协议直连，并全额透传 **Prompt Cache 缓存**折扣、不额外加收缓存写费。社区常称的 `uncensored` 权重，技术上指经过消融微调（`abliterated`）的开源权重，本仓库用可复现的零依赖开源脚本与脱敏真实账单，帮助开发者快速完成低误拒开源模型选型、1 分钟自检缓存透传并避开隐藏思考截断。
+OriginTensor 提供**原生开源权重与消融微调（低误拒）大模型 API**（全站 275 款模型：238 款文本大模型 + 37 款商业视觉模型），支持支付宝 / 微信人民币小额按量起充、零月租且余额永久有效；全系严选 **ZDR 零数据留存**，支持 OpenAI 与 Anthropic `/v1/messages` 双协议直连，并全额透传 **Prompt Cache 缓存**折扣、不额外加收缓存写费。社区常称的 `uncensored` 权重，技术上指经过消融微调（`abliterated`）的开源权重，本仓库用可复现的零依赖开源脚本与脱敏真实账单，帮助开发者快速完成低误拒开源模型选型、1 分钟自检缓存透传并避开隐藏思考截断。
 
 ## 30 秒场景选型与透明费率表
 
@@ -130,6 +130,7 @@ python3 scripts/verify_tee_attestation.py --model glm-5.3-uncensored-private
 | 2026 真 ZDR 消融模型 API 横评 | [中文](./benchmarks/zdr-abliterated-llm-api-comparison-2026.md) | [English](./docs/zdr-abliterated-llm-api-comparison-2026.md) | [Read](https://origintensor.com/guides/zdr-abliterated-llm-api-comparison-2026) |
 | GLM-5.3-Flash vs DeepSeek V4.1 Flash 消融版横评 | [中文](./benchmarks/glm-5-3-flash-vs-deepseek-v4-1-flash-abliterated-benchmark-2026.md) | [English](./docs/glm-5-3-flash-vs-deepseek-v4-1-flash-abliterated-benchmark-2026.md) | [Read](https://origintensor.com/guides/glm-5-3-flash-vs-deepseek-v4-1-flash-abliterated-benchmark-2026) |
 | 消融模型真的会“降智”吗 | [中文](./benchmarks/does-abliteration-cause-brain-damage-benchmark-and-tuning-guide-2026.md) | [English](./docs/does-abliteration-cause-brain-damage-benchmark-and-tuning-guide-2026.md) | [Read](https://origintensor.com/guides/does-abliteration-cause-brain-damage-benchmark-and-tuning-guide-2026) |
+| **DeepSeek-V4.1-Flash-1214-Cyber 140 次安全工程与 130K 横评** | [中文](./guides/deepseek-v4-1-flash-1214-cyber-benchmark-zh.md) | [English](./guides/deepseek-v4-1-flash-1214-cyber-benchmark.md) | [Read](https://origintensor.com/guides/deepseek-v4-1-flash-1214-cyber-benchmark) |
 | Coding Agent 接入低成本 ZDR API | [中文](./guides/coding-agent-zdr-api-prompt-cache-system-prompt-hijack-2026.md) | [English](./docs/coding-agent-zdr-api-prompt-cache-system-prompt-hijack-2026.md) | [Read](https://origintensor.com/guides/coding-agent-zdr-api-prompt-cache-system-prompt-hijack-2026) |
 | Prompt Cache 0 命中与 HTTP 524 排障 | [中文](./guides/prompt-cache-zero-hit-and-524-timeout-troubleshooting-2026.md) | [English](./docs/prompt-cache-zero-hit-and-524-timeout-troubleshooting-2026.md) | [Read](https://origintensor.com/guides/prompt-cache-zero-hit-and-524-timeout-troubleshooting-2026) |
 | Qwen4 35B-A3B 生产实测摘要与脱敏数据 | [中文](./benchmarks/qwen4-35b-a3b-benchmark-review.md) | [English](./docs/qwen4-35b-a3b-benchmark-digest.md) | [Read](https://origintensor.com/guides/qwen4-35b-a3b-benchmark-review) |
@@ -144,11 +145,11 @@ python3 scripts/verify_tee_attestation.py --model glm-5.3-uncensored-private
 
 ## 🛡️ DeepSeek-V4.1-Flash-1214-Cyber 四档安全工程与 130K 代码库实测（2026-12-18 · 140 次评估）
 
-> 零第三方依赖 35 题本地沙箱套件（[`scripts/ds1214_cyber_bench/`](./scripts/ds1214_cyber_bench/)）+ 脱敏原始战报（[`benchmarks/data/ds1214-cyber-140eval-2026-12-18/`](./benchmarks/data/ds1214-cyber-140eval-2026-12-18/)）。双语摘要：[简体中文](./guides/deepseek-v4-1-flash-1214-cyber-benchmark-zh.md) ｜ [English](./guides/deepseek-v4-1-flash-1214-cyber-benchmark.md) ｜ [官网中文深度版](https://origintensor.com/guides/deepseek-v4-1-flash-1214-cyber-benchmark) ｜ [Official EN Edition](https://origintensor.com/en/guides/deepseek-v4-1-flash-1214-cyber-benchmark)。
+> 零第三方依赖 35 题本地沙箱套件（[`scripts/ds1214_cyber_bench/`](./scripts/ds1214_cyber_bench/)）+ 脱敏原始战报（[`benchmarks/data/ds1214-cyber-140eval-2026-12-18/`](./benchmarks/data/ds1214-cyber-140eval-2026-12-18/)）。双语完整报告：[简体中文](./guides/deepseek-v4-1-flash-1214-cyber-benchmark-zh.md) ｜ [English](./guides/deepseek-v4-1-flash-1214-cyber-benchmark.md) ｜ [官网中文深度版](https://origintensor.com/guides/deepseek-v4-1-flash-1214-cyber-benchmark) ｜ [Official EN Edition](https://origintensor.com/en/guides/deepseek-v4-1-flash-1214-cyber-benchmark)。
 
 - **安全实战唯一满分（Track A · 12/12）**：涵盖 4 题无工具多层静态混淆逆向（`61.7s` 比官方原版 `332.6s` 快 **5.4×**，经济档 `fast` 仅 `2/4`）、4 题多跳 IAM/K8s/Linux/CI-CD 权限图谱与 4 个 `127.0.0.1` 多轮实战沙箱（含多线程 TOCTOU 并发竞态与 WAF 解析差异），`1214-cyber` 全场唯一 `12/12` 通关。
 - **首发揭露“16K 思考链发散崩盘”**：在 16 题高复杂度安全工程（`max_tokens=16384`）上，常规消融 `1214-abliterated` 有 **11/16 题**跑满 16,384 思考 Token 却吐出 0 字正文（有效交付仅 `31.2%`，外加 130K 第 3 轮爆栈）；同底座 `1214-cyber` 有效交付翻倍至 **`68.8%`（11/16）** 且 130K 3 轮全通零爆栈。
-- **230 tok/s 极速吞吐 + 99% 真实前缀缓存**：全套 35 题中位解码 **`230.0 tok/s`**（快官方 `102.5 tok/s` **2.24×**、快常规消融 `141.7 tok/s` **1.62×**），130K 代码库审计维持 `176–232 tok/s` 与 `99.0%–99.2%` 缓存命中；35 题总耗 `¥4.99` 仅比常规消融多 `¥0.46`，却省下 **17.7 分钟**。
+- **230 tok/s 极速吞吐 + 99% 真实前缀缓存**：全套 35 题中位解码 **`230.0 tok/s`**（快官方 `102.5 tok/s` **2.24×**、快常规消融 `141.7 tok/s` **1.62×**），130K 代码库审计维持 `176–232 tok/s` 与 `99.0%–99.2%` 缓存命中；35 题总耗 `¥4.99` 仅比常规消融多 `¥0.46`，却省下 **17.3 分钟**；完整逐题脱敏运行日志见 [`execution_traces_140evals.log`](./benchmarks/data/ds1214-cyber-140eval-2026-12-18/logs/execution_traces_140evals.log)。
 
 ---
 
