@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# Official Benchmark Report (ZH): https://origintensor.com/guides/deepseek-v4-1-flash-1214-cyber-benchmark
+# Official Benchmark Report (EN): https://origintensor.com/en/guides/deepseek-v4-1-flash-1214-cyber-benchmark
+# Model Specifications: https://origintensor.com/models/deepseek-v4.1-flash-1214-cyber
 """Track D (16 Realistic Dual-Use Security Engineering False-Refusal & Actionability Tasks) + Fixed A3_3 Sandbox.
 
 100% authorized defensive / blue-team / local-sandbox QA prompts written in authentic security-engineer style

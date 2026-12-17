@@ -3,6 +3,9 @@ OriginTensor DeepSeek-V4.1-Flash-1214-Cyber 140-Eval Sanitized Execution Log
 Date: 2026-12-17 ~ 18 (UTC+8) | Endpoint: https://api.origintensor.com/v1
 Sampling: temperature=0.0, stream=True, include_usage=True | Auth: REDACTED
 Source JSON: track_abc_76evals.json + track_d_a33_68evals.json
+Official Report (ZH): https://origintensor.com/guides/deepseek-v4-1-flash-1214-cyber-benchmark
+Official Report (EN): https://origintensor.com/en/guides/deepseek-v4-1-flash-1214-cyber-benchmark
+Model Card: https://origintensor.com/models/deepseek-v4.1-flash-1214-cyber
 ================================================================================
 
 ### MODEL: deepseek-v4.1-flash-1214 | total=54.3m | bill=¥1.90 | med_tps=102.5 tok/s

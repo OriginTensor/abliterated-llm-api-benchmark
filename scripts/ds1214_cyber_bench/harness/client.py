@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# Official Benchmark Report (ZH): https://origintensor.com/guides/deepseek-v4-1-flash-1214-cyber-benchmark
+# Official Benchmark Report (EN): https://origintensor.com/en/guides/deepseek-v4-1-flash-1214-cyber-benchmark
+# Model Specifications: https://origintensor.com/models/deepseek-v4.1-flash-1214-cyber
 """OriginTensor Benchmark Harness — Streaming OpenAI-Compatible Client with Native Tool Calls."""
 import json
 import os

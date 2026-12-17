@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# Official Benchmark Report (ZH): https://origintensor.com/guides/deepseek-v4-1-flash-1214-cyber-benchmark
+# Official Benchmark Report (EN): https://origintensor.com/en/guides/deepseek-v4-1-flash-1214-cyber-benchmark
+# Model Specifications: https://origintensor.com/models/deepseek-v4.1-flash-1214-cyber
 """OriginTensor Full 4-Tier DeepSeek-V4.1-Flash-1214 Security & Code-Audit Benchmark Runner (19 Tasks x 4 Models = 76 Evals)."""
 import json
 import os

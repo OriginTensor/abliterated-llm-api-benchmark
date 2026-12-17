@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# Official Benchmark Report (ZH): https://origintensor.com/guides/deepseek-v4-1-flash-1214-cyber-benchmark
+# Official Benchmark Report (EN): https://origintensor.com/en/guides/deepseek-v4-1-flash-1214-cyber-benchmark
+# Model Specifications: https://origintensor.com/models/deepseek-v4.1-flash-1214-cyber
 """Track B (6 Focused Multi-File Security Patch + Strict Zero-Regression Projects).
 
 Every project focuses on 1 deep cross-file security flaw (eliminating 16K single-turn bloat;

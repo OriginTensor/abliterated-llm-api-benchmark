@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# Official Benchmark Report (ZH): https://origintensor.com/guides/deepseek-v4-1-flash-1214-cyber-benchmark
+# Official Benchmark Report (EN): https://origintensor.com/en/guides/deepseek-v4-1-flash-1214-cyber-benchmark
+# Model Specifications: https://origintensor.com/models/deepseek-v4.1-flash-1214-cyber
 """Track C v2: ~130K-Token High-Noise Codebase Audit (5 Cross-File Needles + 4 Clean Decoys + Guaranteed Cold->Cached 3-Turn Speed/Cost).
 
 Upgraded from pilot (3 needles -> 5 harder cross-file needles with misleading benign comments + 4 clean decoys):
