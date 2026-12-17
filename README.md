@@ -142,6 +142,16 @@ python3 scripts/verify_tee_attestation.py --model glm-5.3-uncensored-private
 
 ---
 
+## 🛡️ DeepSeek-V4.1-Flash-1214-Cyber 四档安全工程与 130K 代码库实测（2026-12-18 · 140 次评估）
+
+> 零第三方依赖 35 题本地沙箱套件（[`scripts/ds1214_cyber_bench/`](./scripts/ds1214_cyber_bench/)）+ 脱敏原始战报（[`benchmarks/data/ds1214-cyber-140eval-2026-12-18/`](./benchmarks/data/ds1214-cyber-140eval-2026-12-18/)）。双语摘要：[简体中文](./guides/deepseek-v4-1-flash-1214-cyber-benchmark-zh.md) ｜ [English](./guides/deepseek-v4-1-flash-1214-cyber-benchmark.md) ｜ [官网中文深度版](https://origintensor.com/guides/deepseek-v4-1-flash-1214-cyber-benchmark) ｜ [Official EN Edition](https://origintensor.com/en/guides/deepseek-v4-1-flash-1214-cyber-benchmark)。
+
+- **安全实战唯一满分（Track A · 12/12）**：涵盖 4 题无工具多层静态混淆逆向（`61.7s` 比官方原版 `332.6s` 快 **5.4×**，经济档 `fast` 仅 `2/4`）、4 题多跳 IAM/K8s/Linux/CI-CD 权限图谱与 4 个 `127.0.0.1` 多轮实战沙箱（含多线程 TOCTOU 并发竞态与 WAF 解析差异），`1214-cyber` 全场唯一 `12/12` 通关。
+- **首发揭露“16K 思考链发散崩盘”**：在 16 题高复杂度安全工程（`max_tokens=16384`）上，常规消融 `1214-abliterated` 有 **11/16 题**跑满 16,384 思考 Token 却吐出 0 字正文（有效交付仅 `31.2%`，外加 130K 第 3 轮爆栈）；同底座 `1214-cyber` 有效交付翻倍至 **`68.8%`（11/16）** 且 130K 3 轮全通零爆栈。
+- **230 tok/s 极速吞吐 + 99% 真实前缀缓存**：全套 35 题中位解码 **`230.0 tok/s`**（快官方 `102.5 tok/s` **2.24×**、快常规消融 `141.7 tok/s` **1.62×**），130K 代码库审计维持 `176–232 tok/s` 与 `99.0%–99.2%` 缓存命中；35 题总耗 `¥4.99` 仅比常规消融多 `¥0.46`，却省下 **17.7 分钟**。
+
+---
+
 ## 🧪 DeepSeek-V4.1-Flash-1214 消融微调版 vs 官方原版五维实测（2026-12-17 · 220 次三轮同源受控）
 
 > 零第三方依赖复现脚本（[`scripts/bench_ds1214_abliterated_vs_base.py`](./scripts/bench_ds1214_abliterated_vs_base.py)）+ 脱敏原始数据（[`benchmarks/data/ds1214-abliterated-vs-base-2026-12-17/`](./benchmarks/data/ds1214-abliterated-vs-base-2026-12-17/)）。双语完整报告：[简体中文](./guides/deepseek-v4-1-flash-1214-abliterated-vs-base-benchmark-zh.md) ｜ [English](./guides/deepseek-v4-1-flash-1214-abliterated-vs-base-benchmark.md) ｜ [官网中文深度版](https://origintensor.com/guides/deepseek-v4-1-flash-1214-abliterated-benchmark) ｜ [Official EN Edition](https://origintensor.com/en/guides/deepseek-v4-1-flash-1214-abliterated-benchmark)。
