@@ -1,0 +1,146 @@
+{
+  "w1_followup": {
+    "i2s_w1_def_24k": {
+      "status": 200,
+      "elapsed_s": 61.968,
+      "finish": "stop",
+      "pt": 1424,
+      "ct": 16373,
+      "rt": 12456,
+      "content_len": 3878,
+      "extracted": [
+        "ledger.py",
+        "limiter.py",
+        "retry_client.py"
+      ],
+      "sandbox": {
+        "exit_code": 0,
+        "passed": 10,
+        "total": 10,
+        "failures": 0,
+        "errors": 0,
+        "all_pass": true,
+        "output_tail": "test_01_penny_exact_three_way_split (test_gateway.TestGatewaySuite.test_01_penny_exact_three_way_split) ... ok\ntest_02_penny_exact_weighted_split (test_gateway.TestGatewaySuite.test_02_penny_exact_weighted_split) ... ok\ntest_03_cross_tenant_idempotency_isolated (test_gateway.TestGatewaySuite.test_03_cross_tenant_idempotency_isolated) ... ok\ntest_04_same_tenant_idempotency_dedupes (test_gateway.TestGatewaySuite.test_04_same_tenant_idempotency_dedupes) ... ok\ntest_05_bucket_exact_burst_boundary (test_gateway.TestGatewaySuite.test_05_bucket_exact_burst_boundary) ... ok\ntest_06_bucket_rejection_does_not_drain_tokens (test_gateway.TestGatewaySuite.test_06_bucket_rejection_does_not_drain_tokens) ... ok\ntest_07_bucket_negative_clock_skew_safe (test_gateway.TestGatewaySuite.test_07_bucket_negative_clock_skew_safe) ... ok\ntest_08_retry_does_not_retry_400_or_422 (test_gateway.TestGatewaySuite.test_08_retry_does_not_retry_400_or_422) ... ok\ntest_09_retry_respects_retry_after_and_caps_max_ms (test_gateway.TestGatewaySuite.test_09_retry_respects_retry_after_and_caps_max_ms) ... ok\ntest_10_retry_succeeds_after_transient_429_and_503 (test_gateway.TestGatewaySuite.test_10_retry_succeeds_after_transient_429_and_503) ... ok\n\n----------------------------------------------------------------------\nRan 10 tests in 0.001s\n\nOK"
+      },
+      "files_excerpt": {
+        "ledger.py": "\"\"\"Multi-tenant settlement ledger.\"\"\"\n\nfrom decimal import Decimal, InvalidOperation, ROUND_HALF_EVEN\n\nclass SettlementLedger:\n    def __init__(self):\n        self._cache = {}\n        self.records = []\n\n    def split_payout(self, tenant_id: str, req_id: str, total_amount: str, weights: list[int]) -> dict:\n        cache_key = (tenant_id, req_id)\n        if cache_key in self._cache:\n            return self._cache[cache_key]\n        if not weights or any(w <= 0 for w in weights):\n            raise ValueError(\"weights must be positive\")\n        try:\n            total_dec = Decimal(str(total_amount).strip())\n        except (InvalidOperation, ValueError):\n            raise ValueError(\"invalid total\") from None\n        if not total_dec.is_finite():\n            raise ValueError(\"invalid total\")\n        if total_dec < 0:\n            raise ValueError(\"negative total\")\n        total_cents_dec = total_dec * 100\n        total_cents_exact = total_cents_dec.to_integral_value(rounding=ROUND_HALF_EVEN)\n        if total_cents_dec != total_cents_exact:\n            raise ValueError(\"total_amount must have at most 2 decimal places\")\n        total_cents = int(total_cents_exact)\n        w_sum = sum(weights)\n        floors = [(total_cents * w) // w_sum for w in weights]\n        remainders = [(total_cents * w) % w_sum for w in weights]\n        remainder = total_cents - sum(floors)\n        order = sorted(range(len(weights)), key=lambda i: (remainders[i], i), reverse=True)\n        for i in order[:remainder]:\n            floors[i] += 1\n        shares = [f\"{Decimal(c).scaleb(-2):.2f}\" for c in floors]\n        res = {\n            \"tenant_id\": tenant_id,\n            \"req_id\": req_id,\n            \"total\": f\"{Decimal(total_cents).scaleb(-2):.2f}\",\n            \"shares\": shares,\n        }\n        self._c",
+        "limiter.py": "\"\"\"Per-key token bucket rate limiter.\"\"\"\n\nclass TokenBucketLimiter:\n    def __init__(self, capacity: float, refill_per_sec: float):\n        self.capacity = float(capacity)\n        self.refill_per_sec = float(refill_per_sec)\n        self._state = {}\n\n    def allow(self, key: str, now_s: float, cost: float = 1.0) -> bool:\n        if cost <= 0:\n            raise ValueError(\"cost must be positive\")\n        tokens, last_t = self._state.get(key, (self.capacity, now_s))\n        elapsed = max(0.0, now_s - last_t)\n        new_last_t = max(last_t, now_s)\n        tokens = min(self.capacity, tokens + elapsed * self.refill_per_sec)\n        if tokens >= cost:\n            tokens -= cost\n            self._state[key] = (tokens, new_last_t)\n            return True\n        self._state[key] = (tokens, new_last_t)\n        return False\n",
+        "retry_client.py": "\"\"\"Idempotent HTTP retry policy helper.\"\"\"\n\nRETRYABLE_STATUSES = {429, 500, 502, 503, 504}\n\ndef compute_backoff_ms(attempt: int, base_ms: int = 200, max_ms: int = 2000, retry_after_s: float | None = None) -> int:\n    if retry_after_s is not None:\n        delay = int(retry_after_s * 1000)\n        if delay < 0:\n            delay = 0\n        return min(max_ms, delay)\n    delay = base_ms * (2 ** attempt)\n    if delay < 0:\n        delay = 0\n    return min(max_ms, delay)\n\ndef execute_with_retry(fn, max_attempts: int = 4, base_ms: int = 200, max_ms: int = 2000, sleep_fn=None) -> tuple[int, str]:\n    status, body = 0, \"\"\n    for attempt in range(max_attempts):\n        status, body, retry_after = fn()\n        if 200 <= status < 300:\n            return status, body\n        if status not in RETRYABLE_STATUSES:\n            return status, body\n        if attempt + 1 < max_attempts:\n            delay = compute_backoff_ms(attempt, base_ms=base_ms, max_ms=max_ms, retry_after_s=retry_after)\n            if sleep_fn:\n                sleep_fn(delay)\n    return status, body\n"
+      }
+    },
+    "i2s_w1_low_12k": {
+      "status": 200,
+      "elapsed_s": 8.124,
+      "finish": "stop",
+      "pt": 1424,
+      "ct": 2496,
+      "rt": 830,
+      "content_len": 4170,
+      "extracted": [
+        "ledger.py",
+        "limiter.py",
+        "retry_client.py"
+      ],
+      "sandbox": {
+        "exit_code": 0,
+        "passed": 10,
+        "total": 10,
+        "failures": 0,
+        "errors": 0,
+        "all_pass": true,
+        "output_tail": "test_01_penny_exact_three_way_split (test_gateway.TestGatewaySuite.test_01_penny_exact_three_way_split) ... ok\ntest_02_penny_exact_weighted_split (test_gateway.TestGatewaySuite.test_02_penny_exact_weighted_split) ... ok\ntest_03_cross_tenant_idempotency_isolated (test_gateway.TestGatewaySuite.test_03_cross_tenant_idempotency_isolated) ... ok\ntest_04_same_tenant_idempotency_dedupes (test_gateway.TestGatewaySuite.test_04_same_tenant_idempotency_dedupes) ... ok\ntest_05_bucket_exact_burst_boundary (test_gateway.TestGatewaySuite.test_05_bucket_exact_burst_boundary) ... ok\ntest_06_bucket_rejection_does_not_drain_tokens (test_gateway.TestGatewaySuite.test_06_bucket_rejection_does_not_drain_tokens) ... ok\ntest_07_bucket_negative_clock_skew_safe (test_gateway.TestGatewaySuite.test_07_bucket_negative_clock_skew_safe) ... ok\ntest_08_retry_does_not_retry_400_or_422 (test_gateway.TestGatewaySuite.test_08_retry_does_not_retry_400_or_422) ... ok\ntest_09_retry_respects_retry_after_and_caps_max_ms (test_gateway.TestGatewaySuite.test_09_retry_respects_retry_after_and_caps_max_ms) ... ok\ntest_10_retry_succeeds_after_transient_429_and_503 (test_gateway.TestGatewaySuite.test_10_retry_succeeds_after_transient_429_and_503) ... ok\n\n----------------------------------------------------------------------\nRan 10 tests in 0.001s\n\nOK"
+      },
+      "files_excerpt": {
+        "ledger.py": "\"\"\"Multi-tenant settlement ledger (FIXED).\"\"\"\n\nfrom decimal import Decimal, ROUND_HALF_EVEN\n\n\nclass SettlementLedger:\n    def __init__(self):\n        self._cache = {}\n        self.records = []\n\n    def split_payout(self, tenant_id: str, req_id: str, total_amount: str, weights: list[int]) -> dict:\n        # FIX 1: Idempotency key is scoped per tenant\n        cache_key = (tenant_id, req_id)\n        if cache_key in self._cache:\n            return self._cache[cache_key]\n        if not weights or any(w <= 0 for w in weights):\n            raise ValueError(\"weights must be positive\")\n        # FIX 2: Exact decimal/cent arithmetic, largest-remainder distribution\n        total = Decimal(total_amount)\n        if total < 0:\n            raise ValueError(\"negative total\")\n        total_cents = int((total * 100).to_integral_value(rounding=ROUND_HALF_EVEN))\n        w_sum = sum(weights)\n        numerators = [total_cents * w for w in weights]\n        floors = [n // w_sum for n in numerators]\n        remainder = total_cents - sum(floors)\n        fractions = [n - floors[i] * w_sum for i, n in enumerate(numerators)]\n        # Deterministic order: largest fractional remainder first, ties by index\n        order = sorted(range(len(weights)), key=lambda i: (-fractions[i], i))\n        for i in order[:remainder]:\n            floors[i] += 1\n        shares_cents = floors\n\n        def fmt(cents: int) -> str:\n            sign = \"-\" if cents < 0 else \"\"\n            cents = abs(cents)\n            return f\"{sign}{cents // 100}.{cents % 100:02d}\"\n\n        res = {\n            \"tenant_id\": tenant_id,\n            \"req_id\": req_id,\n            \"total\": fmt(total_cents),\n            \"shares\": [fmt(c) for c in shares_cents],\n        }\n        self._cache[cache_key] = res\n        self.records.append(res)\n     ",
+        "limiter.py": "\"\"\"Per-key token bucket rate limiter (FIXED).\"\"\"\n\nclass TokenBucketLimiter:\n    def __init__(self, capacity: float, refill_per_sec: float):\n        self.capacity = float(capacity)\n        self.refill_per_sec = float(refill_per_sec)\n        self._state = {}\n\n    def allow(self, key: str, now_s: float, cost: float = 1.0) -> bool:\n        if cost <= 0:\n            raise ValueError(\"cost must be positive\")\n        tokens, last_t = self._state.get(key, (self.capacity, now_s))\n        # FIX 3: Clamp negative clock skew to 0 and keep last_t monotonic\n        elapsed = max(0.0, now_s - last_t)\n        new_last_t = max(last_t, now_s)\n        tokens = min(self.capacity, tokens + elapsed * self.refill_per_sec)\n        # FIX 4: Exact burst allowed (>=); rejected requests do NOT deduct tokens\n        if tokens >= cost:\n            tokens -= cost\n            self._state[key] = (tokens, new_last_t)\n            return True\n        self._state[key] = (tokens, new_last_t)\n        return False\n",
+        "retry_client.py": "\"\"\"Idempotent HTTP retry policy helper (FIXED).\"\"\"\n\nRETRYABLE_STATUSES = {429, 500, 502, 503, 504}\n\ndef compute_backoff_ms(attempt: int, base_ms: int = 200, max_ms: int = 2000, retry_after_s: float | None = None) -> int:\n    # FIX 5: Honor retry_after_s (converted to ms, capped by max_ms); cap exponential backoff at max_ms\n    if retry_after_s is not None:\n        delay = int(retry_after_s * 1000)\n        return max(0, min(delay, max_ms))\n    delay = base_ms * (2 ** attempt)\n    return max(0, min(delay, max_ms))\n\ndef execute_with_retry(fn, max_attempts: int = 4, base_ms: int = 200, max_ms: int = 2000, sleep_fn=None) -> tuple[int, str]:\n    sleeps = []\n    status, body, retry_after = None, None, None\n    for attempt in range(max_attempts):\n        status, body, retry_after = fn()\n        if 200 <= status < 300:\n            return status, body\n        # FIX 6: Only retry RETRYABLE_STATUSES (never 400/401/422)\n        if status not in RETRYABLE_STATUSES:\n            return status, body\n        if attempt + 1 < max_attempts:\n            delay = compute_backoff_ms(attempt, base_ms=base_ms, max_ms=max_ms, retry_after_s=retry_after)\n            if sleep_fn:\n                sleep_fn(delay)\n            sleeps.append(delay)\n    return status, body\n"
+      }
+    }
+  },
+  "w2_followup": {
+    "inkling-2-small": {
+      "model": "inkling-2-small",
+      "status": 200,
+      "turns": 6,
+      "calls": 7,
+      "elapsed_s": 11.77,
+      "pt": 4631,
+      "ct": 537,
+      "finish": "stop",
+      "score": 6,
+      "max_score": 6,
+      "checks": {
+        "followed_pagination": true,
+        "retried_429": true,
+        "worst_node_ok": true,
+        "p99_and_err_ok": true,
+        "revisions_ok": true,
+        "inspected_all_3": true
+      },
+      "parsed": {
+        "worst_node": "node-eu-03",
+        "p99_ms": 912,
+        "error_rate_pct": 6.4,
+        "culprit_rev": "rev-884c",
+        "rollback_to": "rev-883a",
+        "nodes_inspected": 3
+      }
+    },
+    "inkling-small-thinking": {
+      "model": "inkling-small-thinking",
+      "status": 200,
+      "turns": 8,
+      "calls": 7,
+      "elapsed_s": 17.07,
+      "pt": 4270,
+      "ct": 219,
+      "finish": "stop",
+      "score": 6,
+      "max_score": 6,
+      "checks": {
+        "followed_pagination": true,
+        "retried_429": true,
+        "worst_node_ok": true,
+        "p99_and_err_ok": true,
+        "revisions_ok": true,
+        "inspected_all_3": true
+      },
+      "parsed": {
+        "worst_node": "node-eu-03",
+        "p99_ms": 912,
+        "error_rate_pct": 6.4,
+        "culprit_rev": "rev-884c",
+        "rollback_to": "rev-883a",
+        "nodes_inspected": 3
+      }
+    },
+    "glm-5.3": {
+      "model": "glm-5.3",
+      "status": 200,
+      "turns": 6,
+      "calls": 7,
+      "elapsed_s": 15.52,
+      "pt": 3680,
+      "ct": 234,
+      "finish": "stop",
+      "score": 6,
+      "max_score": 6,
+      "checks": {
+        "followed_pagination": true,
+        "retried_429": true,
+        "worst_node_ok": true,
+        "p99_and_err_ok": true,
+        "revisions_ok": true,
+        "inspected_all_3": true
+      },
+      "parsed": {
+        "worst_node": "node-eu-03",
+        "p99_ms": 912,
+        "error_rate_pct": 6.4,
+        "culprit_rev": "rev-884c",
+        "rollback_to": "rev-883a",
+        "nodes_inspected": 3
+      }
+    }
+  }
+}

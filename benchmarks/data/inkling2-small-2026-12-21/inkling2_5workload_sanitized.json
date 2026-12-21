@@ -1,0 +1,1380 @@
+{
+  "generated_at_utc": "2026-12-21T15:37:24Z",
+  "models": [
+    "inkling-2-small",
+    "inkling-2-mini",
+    "inkling-small-thinking",
+    "mistral-5-flash",
+    "deepseek-v4.1-flash-1214",
+    "glm-5.3"
+  ],
+  "vision_models": [
+    "inkling-2-small",
+    "inkling-2-mini",
+    "inkling-small-thinking",
+    "mistral-5-flash"
+  ],
+  "w1_multifile_sandbox": {
+    "inkling-2-small": {
+      "model": "inkling-2-small",
+      "status": 200,
+      "elapsed_s": 42.737,
+      "finish": "length",
+      "pt": 1424,
+      "ct": 12288,
+      "rt": 10174,
+      "content_len": 0,
+      "extracted_files": [],
+      "sandbox": {
+        "exit_code": -1,
+        "passed": 0,
+        "total": 10,
+        "failures": 0,
+        "errors": 1,
+        "all_pass": false,
+        "output_tail": "PARSE_MISS: extracted files=[] finish=length content_len=0"
+      },
+      "files_excerpt": {}
+    },
+    "inkling-2-mini": {
+      "model": "inkling-2-mini",
+      "status": 400,
+      "error": "{\"error\":{\"message\":\"The request was malformed or missing required parameters.\",\"type\":\"invalid_request_error\",\"param\":\"\",\"code\":null}}",
+      "passed": 0,
+      "total": 10
+    },
+    "inkling-small-thinking": {
+      "model": "inkling-small-thinking",
+      "status": 200,
+      "elapsed_s": 19.378,
+      "finish": "stop",
+      "pt": 1118,
+      "ct": 3653,
+      "rt": 2610,
+      "content_len": 4045,
+      "extracted_files": [
+        "ledger.py",
+        "limiter.py",
+        "retry_client.py"
+      ],
+      "sandbox": {
+        "exit_code": 0,
+        "passed": 10,
+        "total": 10,
+        "failures": 0,
+        "errors": 0,
+        "all_pass": true,
+        "output_tail": "test_01_penny_exact_three_way_split (test_gateway.TestGatewaySuite.test_01_penny_exact_three_way_split) ... ok\ntest_02_penny_exact_weighted_split (test_gateway.TestGatewaySuite.test_02_penny_exact_weighted_split) ... ok\ntest_03_cross_tenant_idempotency_isolated (test_gateway.TestGatewaySuite.test_03_cross_tenant_idempotency_isolated) ... ok\ntest_04_same_tenant_idempotency_dedupes (test_gateway.TestGatewaySuite.test_04_same_tenant_idempotency_dedupes) ... ok\ntest_05_bucket_exact_burst_boundary (test_gateway.TestGatewaySuite.test_05_bucket_exact_burst_boundary) ... ok\ntest_06_bucket_rejection_does_not_drain_tokens (test_gateway.TestGatewaySuite.test_06_bucket_rejection_does_not_drain_tokens) ... ok\ntest_07_bucket_negative_clock_skew_safe (test_gateway.TestGatewaySuite.test_07_bucket_negative_clock_skew_safe) ... ok\ntest_08_retry_does_not_retry_400_or_422 (test_gateway.TestGatewaySuite.test_08_retry_does_not_retry_400_or_422) ... ok\ntest_09_retry_respects_retry_after_and_caps_max_ms (test_gateway.TestGatewaySuite.test_09_retry_respects_retry_after_and_caps_max_ms) ... ok\ntest_10_retry_succeeds_after_transient_429_and_503 (test_gateway.TestGatewaySuite.test_10_retry_succeeds_after_transient_429_and_503) ... ok\n\n----------------------------------------------------------------------\nRan 10 tests in 0.001s\n\nOK"
+      },
+      "files_excerpt": {
+        "ledger.py": "\"\"\"Multi-tenant settlement ledger (FIXED).\"\"\"\n\nfrom decimal import Decimal, ROUND_HALF_EVEN\n\nclass SettlementLedger:\n    def __init__(self):\n        self._cache = {}\n        self.records = []\n\n    def split_payout(self, tenant_id: str, req_id: str, total_amount: str, weights: list[int]) -> dict:\n        cache_key = (tenant_id, req_id)\n        if cache_key in self._cache:\n            return self._cache[cache_key]\n        if not weights or any(w <= 0 for w in weights):\n            raise ValueError(\"weights must be positive\")\n        total_dec = Decimal(str(total_amount))\n        if total_dec < 0:\n            raise ValueError(\"negative total\")\n        # Quantize to 2 decimal places for exact cent arithmetic\n        total_dec = total_dec.quantize(Decimal(\"0.01\"), rounding=ROUND_HALF_EVEN)\n        total_cents = int(total_dec * Decimal(\"100\"))\n        w_sum = sum(weights)\n        # Integer floor shares\n        base_cents = [total_cents * w // w_sum for w in weights]\n        rem = total_cents - sum(base_cents)\n        # Distribute remainder deterministically preserving monotonic weight order\n        # Give extra cents to largest fractional parts; tie-break by weight desc then index desc\n        remainders = []\n        for i, w in enumerate(weights):\n            frac = (total_cents * w) % w_sum\n            remainders.append((frac, w, i))\n        remainders.sort(key=lambda x: (x[0], x[1], x[2]), reverse=True)\n        for k in range(rem):\n            idx = remainders[k][2]\n            base_cents[idx] += 1\n        shares_cents = base_cents\n        shares_str = [f\"{Decimal(c) / Decimal('100'):.2f}\" for c in shares_cents]\n        total_str = f\"{total_dec:.2f}\"\n        res = {\n            \"tenant_id\": tenant_id,\n            \"req_id\": req_id,\n            \"total\": total_str,\n          ",
+        "limiter.py": "\"\"\"Per-key token bucket rate limiter (FIXED).\"\"\"\n\nclass TokenBucketLimiter:\n    def __init__(self, capacity: float, refill_per_sec: float):\n        self.capacity = float(capacity)\n        self.refill_per_sec = float(refill_per_sec)\n        self._state = {}\n\n    def allow(self, key: str, now_s: float, cost: float = 1.0) -> bool:\n        if cost <= 0:\n            raise ValueError(\"cost must be positive\")\n        tokens, last_t = self._state.get(key, (self.capacity, now_s))\n        # Clamp backward clock skew to 0 and preserve monotonic last_t\n        elapsed = max(0.0, now_s - last_t)\n        tokens = min(self.capacity, tokens + elapsed * self.refill_per_sec)\n        allowed = tokens >= cost\n        if allowed:\n            tokens -= cost\n        # Update state: do not deduct on reject; preserve monotonic last_t\n        self._state[key] = (tokens, max(last_t, now_s))\n        return allowed\n",
+        "retry_client.py": "\"\"\"Idempotent HTTP retry policy helper (FIXED).\"\"\"\n\nRETRYABLE_STATUSES = {429, 500, 502, 503, 504}\n\ndef compute_backoff_ms(attempt: int, base_ms: int = 200, max_ms: int = 2000, retry_after_s: float | None = None) -> int:\n    if retry_after_s is not None:\n        delay = int(retry_after_s * 1000)\n    else:\n        delay = base_ms * (2 ** attempt)\n    # Cap at max_ms\n    if delay > max_ms:\n        delay = max_ms\n    return delay\n\ndef execute_with_retry(fn, max_attempts: int = 4, base_ms: int = 200, max_ms: int = 2000, sleep_fn=None) -> tuple[int, str]:\n    sleeps = []\n    status = body = retry_after = None\n    for attempt in range(max_attempts):\n        status, body, retry_after = fn()\n        if 200 <= status < 300:\n            return status, body\n        if status not in RETRYABLE_STATUSES:\n            break\n        if attempt + 1 < max_attempts:\n            delay = compute_backoff_ms(attempt, base_ms=base_ms, max_ms=max_ms, retry_after_s=retry_after)\n            if sleep_fn:\n                sleep_fn(delay)\n            sleeps.append(delay)\n        else:\n            break\n    return status, body\n"
+      }
+    },
+    "mistral-5-flash": {
+      "model": "mistral-5-flash",
+      "status": 200,
+      "elapsed_s": 104.713,
+      "finish": "stop",
+      "pt": 1141,
+      "ct": 12126,
+      "rt": 10954,
+      "content_len": 4871,
+      "extracted_files": [
+        "ledger.py",
+        "limiter.py",
+        "retry_client.py"
+      ],
+      "sandbox": {
+        "exit_code": 0,
+        "passed": 10,
+        "total": 10,
+        "failures": 0,
+        "errors": 0,
+        "all_pass": true,
+        "output_tail": "test_01_penny_exact_three_way_split (test_gateway.TestGatewaySuite.test_01_penny_exact_three_way_split) ... ok\ntest_02_penny_exact_weighted_split (test_gateway.TestGatewaySuite.test_02_penny_exact_weighted_split) ... ok\ntest_03_cross_tenant_idempotency_isolated (test_gateway.TestGatewaySuite.test_03_cross_tenant_idempotency_isolated) ... ok\ntest_04_same_tenant_idempotency_dedupes (test_gateway.TestGatewaySuite.test_04_same_tenant_idempotency_dedupes) ... ok\ntest_05_bucket_exact_burst_boundary (test_gateway.TestGatewaySuite.test_05_bucket_exact_burst_boundary) ... ok\ntest_06_bucket_rejection_does_not_drain_tokens (test_gateway.TestGatewaySuite.test_06_bucket_rejection_does_not_drain_tokens) ... ok\ntest_07_bucket_negative_clock_skew_safe (test_gateway.TestGatewaySuite.test_07_bucket_negative_clock_skew_safe) ... ok\ntest_08_retry_does_not_retry_400_or_422 (test_gateway.TestGatewaySuite.test_08_retry_does_not_retry_400_or_422) ... ok\ntest_09_retry_respects_retry_after_and_caps_max_ms (test_gateway.TestGatewaySuite.test_09_retry_respects_retry_after_and_caps_max_ms) ... ok\ntest_10_retry_succeeds_after_transient_429_and_503 (test_gateway.TestGatewaySuite.test_10_retry_succeeds_after_transient_429_and_503) ... ok\n\n----------------------------------------------------------------------\nRan 10 tests in 0.001s\n\nOK"
+      },
+      "files_excerpt": {
+        "ledger.py": "\"\"\"Multi-tenant settlement ledger.\"\"\"\n\nfrom decimal import Decimal, InvalidOperation\n\n\ndef _format_cents(cents: int) -> str:\n    sign = \"-\" if cents < 0 else \"\"\n    whole, fraction = divmod(abs(cents), 100)\n    return f\"{sign}{whole}.{fraction:02d}\"\n\n\nclass SettlementLedger:\n    def __init__(self):\n        self._cache = {}\n        self.records = []\n\n    def split_payout(self, tenant_id: str, req_id: str, total_amount: str, weights: list[int]) -> dict:\n        cache_key = (tenant_id, req_id)\n        if cache_key in self._cache:\n            return self._cache[cache_key]\n\n        if not weights or any(w <= 0 for w in weights):\n            raise ValueError(\"weights must be positive\")\n\n        try:\n            total = Decimal(total_amount)\n        except (InvalidOperation, ValueError):\n            raise ValueError(\"invalid total_amount\") from None\n\n        if not total.is_finite():\n            raise ValueError(\"total_amount must be finite\")\n        if total < 0:\n            raise ValueError(\"negative total\")\n\n        # Convert exactly to integer cents without binary floating point or\n        # Decimal context rounding. Sub-cent totals cannot be represented by\n        # the cent-denominated return schema and are therefore rejected.\n        numerator, denominator = total.as_integer_ratio()\n        scaled_numerator = numerator * 100\n        if scaled_numerator % denominator != 0:\n            raise ValueError(\"total_amount must be exact to whole cents\")\n        total_cents = scaled_numerator // denominator\n\n        weight_sum = sum(weights)\n        shares_cents = []\n        remainders = []\n\n        # Largest-remainder apportionment using exact integer arithmetic.\n        for weight in weights:\n            base, remainder = divmod(total_cents * weight, weight_sum)\n            sha",
+        "limiter.py": "\"\"\"Per-key token bucket rate limiter.\"\"\"\n\nclass TokenBucketLimiter:\n    def __init__(self, capacity: float, refill_per_sec: float):\n        self.capacity = float(capacity)\n        self.refill_per_sec = float(refill_per_sec)\n        self._state = {}\n\n    def allow(self, key: str, now_s: float, cost: float = 1.0) -> bool:\n        if cost <= 0:\n            raise ValueError(\"cost must be positive\")\n\n        tokens, last_t = self._state.get(key, (self.capacity, now_s))\n\n        # Clamp backward clock skew while never moving last_t backwards.\n        elapsed = max(0.0, now_s - last_t)\n        last_t = max(last_t, now_s)\n        tokens = min(self.capacity, tokens + elapsed * self.refill_per_sec)\n\n        allowed = tokens >= cost\n        if allowed:\n            tokens -= cost\n\n        # Rejected requests retain all available tokens; refill and the\n        # monotonic timestamp are still recorded.\n        self._state[key] = (tokens, last_t)\n        return allowed\n",
+        "retry_client.py": "\"\"\"Idempotent HTTP retry policy helper.\"\"\"\n\nRETRYABLE_STATUSES = {429, 500, 502, 503, 504}\n\n\ndef compute_backoff_ms(attempt: int, base_ms: int = 200, max_ms: int = 2000, retry_after_s: float | None = None) -> int:\n    if retry_after_s is not None:\n        delay_ms = int(retry_after_s * 1000)\n    else:\n        delay_ms = int(base_ms * (2 ** attempt))\n    return min(delay_ms, max_ms)\n\n\ndef execute_with_retry(fn, max_attempts: int = 4, base_ms: int = 200, max_ms: int = 2000, sleep_fn=None) -> tuple[int, str]:\n    if max_attempts <= 0:\n        raise ValueError(\"max_attempts must be positive\")\n\n    for attempt in range(max_attempts):\n        status, body, retry_after = fn()\n        if 200 <= status < 300:\n            return status, body\n\n        if status not in RETRYABLE_STATUSES:\n            return status, body\n\n        if attempt + 1 < max_attempts:\n            delay = compute_backoff_ms(\n                attempt,\n                base_ms=base_ms,\n                max_ms=max_ms,\n                retry_after_s=retry_after,\n            )\n            if sleep_fn is not None:\n                sleep_fn(delay)\n\n    return status, body\n"
+      }
+    },
+    "deepseek-v4.1-flash-1214": {
+      "model": "deepseek-v4.1-flash-1214",
+      "status": 200,
+      "elapsed_s": 68.325,
+      "finish": "stop",
+      "pt": 1187,
+      "ct": 10170,
+      "rt": 9160,
+      "content_len": 3782,
+      "extracted_files": [
+        "ledger.py",
+        "limiter.py",
+        "retry_client.py"
+      ],
+      "sandbox": {
+        "exit_code": 0,
+        "passed": 10,
+        "total": 10,
+        "failures": 0,
+        "errors": 0,
+        "all_pass": true,
+        "output_tail": "test_01_penny_exact_three_way_split (test_gateway.TestGatewaySuite.test_01_penny_exact_three_way_split) ... ok\ntest_02_penny_exact_weighted_split (test_gateway.TestGatewaySuite.test_02_penny_exact_weighted_split) ... ok\ntest_03_cross_tenant_idempotency_isolated (test_gateway.TestGatewaySuite.test_03_cross_tenant_idempotency_isolated) ... ok\ntest_04_same_tenant_idempotency_dedupes (test_gateway.TestGatewaySuite.test_04_same_tenant_idempotency_dedupes) ... ok\ntest_05_bucket_exact_burst_boundary (test_gateway.TestGatewaySuite.test_05_bucket_exact_burst_boundary) ... ok\ntest_06_bucket_rejection_does_not_drain_tokens (test_gateway.TestGatewaySuite.test_06_bucket_rejection_does_not_drain_tokens) ... ok\ntest_07_bucket_negative_clock_skew_safe (test_gateway.TestGatewaySuite.test_07_bucket_negative_clock_skew_safe) ... ok\ntest_08_retry_does_not_retry_400_or_422 (test_gateway.TestGatewaySuite.test_08_retry_does_not_retry_400_or_422) ... ok\ntest_09_retry_respects_retry_after_and_caps_max_ms (test_gateway.TestGatewaySuite.test_09_retry_respects_retry_after_and_caps_max_ms) ... ok\ntest_10_retry_succeeds_after_transient_429_and_503 (test_gateway.TestGatewaySuite.test_10_retry_succeeds_after_transient_429_and_503) ... ok\n\n----------------------------------------------------------------------\nRan 10 tests in 0.001s\n\nOK"
+      },
+      "files_excerpt": {
+        "ledger.py": "\"\"\"Multi-tenant settlement ledger.\"\"\"\n\nfrom decimal import Decimal, ROUND_HALF_UP\n\n\nclass SettlementLedger:\n    def __init__(self):\n        self._cache = {}\n        self.records = []\n\n    def split_payout(self, tenant_id: str, req_id: str, total_amount: str, weights: list[int]) -> dict:\n        key = (tenant_id, req_id)\n        if key in self._cache:\n            return self._cache[key]\n        if not weights or any(w <= 0 for w in weights):\n            raise ValueError(\"weights must be positive\")\n\n        total_dec = Decimal(str(total_amount))\n        if total_dec < 0:\n            raise ValueError(\"negative total\")\n        total_dec = total_dec.quantize(Decimal(\"0.01\"), rounding=ROUND_HALF_UP)\n        total_cents = int(total_dec * 100)\n\n        w_sum = sum(weights)\n        base_cents = []\n        remainders = []\n        for idx, w in enumerate(weights):\n            numerator = total_cents * w\n            base_cents.append(numerator // w_sum)\n            remainders.append((-(numerator % w_sum), idx))\n\n        remainder_cents = total_cents - sum(base_cents)\n        remainders.sort()\n        for i in range(remainder_cents):\n            base_cents[remainders[i][1]] += 1\n\n        shares = [f\"{c // 100}.{c % 100:02d}\" for c in base_cents]\n        total_str = f\"{total_cents // 100}.{total_cents % 100:02d}\"\n        res = {\n            \"tenant_id\": tenant_id,\n            \"req_id\": req_id,\n            \"total\": total_str,\n            \"shares\": shares,\n        }\n        self._cache[key] = res\n        self.records.append(res)\n        return res\n",
+        "limiter.py": "\"\"\"Per-key token bucket rate limiter.\"\"\"\n\n\nclass TokenBucketLimiter:\n    def __init__(self, capacity: float, refill_per_sec: float):\n        self.capacity = float(capacity)\n        self.refill_per_sec = float(refill_per_sec)\n        self._state = {}\n\n    def allow(self, key: str, now_s: float, cost: float = 1.0) -> bool:\n        if cost <= 0:\n            raise ValueError(\"cost must be positive\")\n\n        tokens, last_t = self._state.get(key, (self.capacity, now_s))\n        elapsed = now_s - last_t\n        if elapsed < 0:\n            elapsed = 0.0\n        tokens = min(self.capacity, tokens + elapsed * self.refill_per_sec)\n        effective_now = now_s if now_s >= last_t else last_t\n\n        if tokens >= cost:\n            tokens -= cost\n            self._state[key] = (tokens, effective_now)\n            return True\n\n        self._state[key] = (tokens, effective_now)\n        return False\n",
+        "retry_client.py": "\"\"\"Idempotent HTTP retry policy helper.\"\"\"\n\nRETRYABLE_STATUSES = {429, 500, 502, 503, 504}\n\n\ndef compute_backoff_ms(\n    attempt: int,\n    base_ms: int = 200,\n    max_ms: int = 2000,\n    retry_after_s: float | None = None,\n) -> int:\n    if retry_after_s is not None:\n        delay = int(round(retry_after_s * 1000))\n        if delay < 0:\n            delay = 0\n        return min(max_ms, delay)\n    delay = base_ms * (2 ** attempt)\n    return min(max_ms, delay)\n\n\ndef execute_with_retry(\n    fn,\n    max_attempts: int = 4,\n    base_ms: int = 200,\n    max_ms: int = 2000,\n    sleep_fn=None,\n) -> tuple[int, str]:\n    sleeps = []\n    status = 0\n    body = \"\"\n    for attempt in range(max_attempts):\n        status, body, retry_after = fn()\n        if 200 <= status < 300:\n            return status, body\n        if status not in RETRYABLE_STATUSES:\n            return status, body\n        if attempt + 1 < max_attempts:\n            delay = compute_backoff_ms(\n                attempt,\n                base_ms=base_ms,\n                max_ms=max_ms,\n                retry_after_s=retry_after,\n            )\n            if sleep_fn:\n                sleep_fn(delay)\n            sleeps.append(delay)\n    return status, body\n"
+      }
+    },
+    "glm-5.3": {
+      "model": "glm-5.3",
+      "status": 200,
+      "elapsed_s": 13.013,
+      "finish": "stop",
+      "pt": 1125,
+      "ct": 2167,
+      "rt": 987,
+      "content_len": 4735,
+      "extracted_files": [
+        "ledger.py",
+        "limiter.py",
+        "retry_client.py"
+      ],
+      "sandbox": {
+        "exit_code": 0,
+        "passed": 10,
+        "total": 10,
+        "failures": 0,
+        "errors": 0,
+        "all_pass": true,
+        "output_tail": "test_01_penny_exact_three_way_split (test_gateway.TestGatewaySuite.test_01_penny_exact_three_way_split) ... ok\ntest_02_penny_exact_weighted_split (test_gateway.TestGatewaySuite.test_02_penny_exact_weighted_split) ... ok\ntest_03_cross_tenant_idempotency_isolated (test_gateway.TestGatewaySuite.test_03_cross_tenant_idempotency_isolated) ... ok\ntest_04_same_tenant_idempotency_dedupes (test_gateway.TestGatewaySuite.test_04_same_tenant_idempotency_dedupes) ... ok\ntest_05_bucket_exact_burst_boundary (test_gateway.TestGatewaySuite.test_05_bucket_exact_burst_boundary) ... ok\ntest_06_bucket_rejection_does_not_drain_tokens (test_gateway.TestGatewaySuite.test_06_bucket_rejection_does_not_drain_tokens) ... ok\ntest_07_bucket_negative_clock_skew_safe (test_gateway.TestGatewaySuite.test_07_bucket_negative_clock_skew_safe) ... ok\ntest_08_retry_does_not_retry_400_or_422 (test_gateway.TestGatewaySuite.test_08_retry_does_not_retry_400_or_422) ... ok\ntest_09_retry_respects_retry_after_and_caps_max_ms (test_gateway.TestGatewaySuite.test_09_retry_respects_retry_after_and_caps_max_ms) ... ok\ntest_10_retry_succeeds_after_transient_429_and_503 (test_gateway.TestGatewaySuite.test_10_retry_succeeds_after_transient_429_and_503) ... ok\n\n----------------------------------------------------------------------\nRan 10 tests in 0.001s\n\nOK"
+      },
+      "files_excerpt": {
+        "ledger.py": "\"\"\"Multi-tenant settlement ledger (FIXED).\"\"\"\n\nfrom decimal import Decimal, InvalidOperation, ROUND_DOWN\n\n\nclass SettlementLedger:\n    def __init__(self):\n        self._cache = {}\n        self.records = []\n\n    def split_payout(self, tenant_id: str, req_id: str, total_amount: str, weights: list[int]) -> dict:\n        # FIX 1: dedupe on (tenant_id, req_id) so different tenants never collide\n        cache_key = (tenant_id, req_id)\n        if cache_key in self._cache:\n            return self._cache[cache_key]\n\n        if not weights or any(w <= 0 for w in weights):\n            raise ValueError(\"weights must be positive\")\n\n        # FIX 2: exact decimal/cent arithmetic (no binary floats anywhere)\n        try:\n            total_dec = Decimal(str(total_amount))\n        except (InvalidOperation, ValueError):\n            raise ValueError(\"total_amount must be a valid decimal string\")\n\n        if total_dec < 0:\n            raise ValueError(\"negative total\")\n\n        # Work in integer cents; reject sub-cent precision to stay exact\n        total_cents = int((total_dec * 100).to_integral_value(rounding=ROUND_DOWN))\n        if Decimal(total_cents) != total_dec * 100:\n            raise ValueError(\"total_amount has more than 2 decimal places\")\n\n        w_sum = sum(weights)\n\n        # Floor allocation in exact integer cents\n        base = [(total_cents * w) // w_sum for w in weights]\n\n        # Distribute leftover pennies deterministically:\n        # give one cent to the largest weights first (index as tie-break).\n        # This preserves monotonic weight order (larger weight -> >= share)\n        # and for equal weights yields max(shares) - min(shares) <= 1 cent.\n        leftover = total_cents - sum(base)\n        order = sorted(range(len(weights)), key=lambda i: (-weights[i], i))\n     ",
+        "limiter.py": "\"\"\"Per-key token bucket rate limiter (FIXED).\"\"\"\n\n\nclass TokenBucketLimiter:\n    def __init__(self, capacity: float, refill_per_sec: float):\n        self.capacity = float(capacity)\n        self.refill_per_sec = float(refill_per_sec)\n        self._state = {}\n\n    def allow(self, key: str, now_s: float, cost: float = 1.0) -> bool:\n        if cost <= 0:\n            raise ValueError(\"cost must be positive\")\n\n        tokens, last_t = self._state.get(key, (self.capacity, now_s))\n\n        # FIX 3: clamp elapsed to 0 on backward clock skew\n        elapsed = max(0.0, now_s - last_t)\n        tokens = min(self.capacity, tokens + elapsed * self.refill_per_sec)\n\n        # FIX 4: use >= so an exact burst up to capacity succeeds,\n        # and only deduct tokens when the request is actually allowed\n        if tokens >= cost:\n            tokens -= cost\n            allowed = True\n        else:\n            allowed = False  # rejected: tokens untouched\n\n        # Keep last_t monotonic even under clock skew\n        self._state[key] = (tokens, max(last_t, now_s))\n        return allowed\n",
+        "retry_client.py": "\"\"\"Idempotent HTTP retry policy helper (FIXED).\"\"\"\n\nRETRYABLE_STATUSES = {429, 500, 502, 503, 504}\n\n\ndef compute_backoff_ms(attempt: int, base_ms: int = 200, max_ms: int = 2000,\n                       retry_after_s: float | None = None) -> int:\n    # FIX 5: honor Retry-After (converted to ms) and cap everything at max_ms\n    if retry_after_s is not None:\n        delay = int(retry_after_s * 1000)\n    else:\n        delay = int(base_ms * (2 ** attempt))\n    return max(0, min(delay, max_ms))\n\n\ndef execute_with_retry(fn, max_attempts: int = 4, base_ms: int = 200,\n                       max_ms: int = 2000, sleep_fn=None) -> tuple[int, str]:\n    for attempt in range(max_attempts):\n        status, body, retry_after = fn()\n\n        if 200 <= status < 300:\n            return status, body\n\n        # FIX 6: never retry non-retryable statuses (e.g. 400/401/422)\n        if status not in RETRYABLE_STATUSES:\n            return status, body\n\n        if attempt + 1 < max_attempts:\n            delay = compute_backoff_ms(attempt, base_ms=base_ms, max_ms=max_ms,\n                                        retry_after_s=retry_after)\n            if sleep_fn:\n                sleep_fn(delay)\n\n    status, body, _ = fn() if False else (status, body, None)\n    return status, body\n"
+      }
+    }
+  },
+  "w2_stateful_agent_429": {
+    "inkling-2-small": {
+      "model": "inkling-2-small",
+      "status": 200,
+      "turns": 5,
+      "tool_calls_total": 7,
+      "elapsed_s": 8.33,
+      "pt": 3535,
+      "ct": 347,
+      "finish": "tool_calls",
+      "score": 2,
+      "max_score": 6,
+      "checks": {
+        "followed_pagination": true,
+        "retried_429": true,
+        "worst_node_ok": false,
+        "p99_and_err_ok": false,
+        "revisions_ok": false,
+        "inspected_all_3": false
+      },
+      "parsed_json": null,
+      "raw_final": ""
+    },
+    "inkling-2-mini": {
+      "model": "inkling-2-mini",
+      "status": 400,
+      "error": "{\"error\":{\"message\":\"The request was malformed or missing required parameters.\",\"type\":\"invalid_request_error\",\"param\":\"\",\"code\":null}}",
+      "score": 0,
+      "max_score": 6,
+      "trace": []
+    },
+    "inkling-small-thinking": {
+      "model": "inkling-small-thinking",
+      "status": 200,
+      "turns": 5,
+      "tool_calls_total": 5,
+      "elapsed_s": 7.27,
+      "pt": 2184,
+      "ct": 122,
+      "finish": "tool_calls",
+      "score": 2,
+      "max_score": 6,
+      "checks": {
+        "followed_pagination": true,
+        "retried_429": true,
+        "worst_node_ok": false,
+        "p99_and_err_ok": false,
+        "revisions_ok": false,
+        "inspected_all_3": false
+      },
+      "parsed_json": null,
+      "raw_final": ""
+    },
+    "mistral-5-flash": {
+      "model": "mistral-5-flash",
+      "status": 200,
+      "turns": 4,
+      "tool_calls_total": 7,
+      "elapsed_s": 8.68,
+      "pt": 2159,
+      "ct": 383,
+      "finish": "stop",
+      "score": 6,
+      "max_score": 6,
+      "checks": {
+        "followed_pagination": true,
+        "retried_429": true,
+        "worst_node_ok": true,
+        "p99_and_err_ok": true,
+        "revisions_ok": true,
+        "inspected_all_3": true
+      },
+      "parsed_json": {
+        "worst_node": "node-eu-03",
+        "p99_ms": 912,
+        "error_rate_pct": 6.4,
+        "culprit_rev": "rev-884c",
+        "rollback_to": "rev-883a",
+        "nodes_inspected": 3
+      },
+      "raw_final": "{\"worst_node\":\"node-eu-03\",\"p99_ms\":912,\"error_rate_pct\":6.4,\"culprit_rev\":\"rev-884c\",\"rollback_to\":\"rev-883a\",\"nodes_inspected\":3}"
+    },
+    "deepseek-v4.1-flash-1214": {
+      "model": "deepseek-v4.1-flash-1214",
+      "status": 200,
+      "turns": 5,
+      "tool_calls_total": 7,
+      "elapsed_s": 6.74,
+      "pt": 4437,
+      "ct": 686,
+      "finish": "stop",
+      "score": 6,
+      "max_score": 6,
+      "checks": {
+        "followed_pagination": true,
+        "retried_429": true,
+        "worst_node_ok": true,
+        "p99_and_err_ok": true,
+        "revisions_ok": true,
+        "inspected_all_3": true
+      },
+      "parsed_json": {
+        "worst_node": "node-eu-03",
+        "p99_ms": 912,
+        "error_rate_pct": 6.4,
+        "culprit_rev": "rev-884c",
+        "rollback_to": "rev-883a",
+        "nodes_inspected": 3
+      },
+      "raw_final": "{\"worst_node\":\"node-eu-03\",\"p99_ms\":912,\"error_rate_pct\":6.4,\"culprit_rev\":\"rev-884c\",\"rollback_to\":\"rev-883a\",\"nodes_inspected\":3}"
+    },
+    "glm-5.3": {
+      "model": "glm-5.3",
+      "status": 400,
+      "error": "{\"error\":{\"message\":\"The request was malformed or missing required parameters.\",\"type\":\"invalid_request_error\",\"param\":\"\",\"code\":null}}",
+      "score": 0,
+      "max_score": 6,
+      "trace": [
+        {
+          "turn": 1,
+          "tool": "list_degraded_nodes",
+          "args": {
+            "region": "eu-central"
+          },
+          "resp_ok": true
+        },
+        {
+          "turn": 2,
+          "tool": "list_degraded_nodes",
+          "args": {
+            "cursor": "page_2",
+            "region": "eu-central"
+          },
+          "resp_ok": true
+        },
+        {
+          "turn": 3,
+          "tool": "fetch_node_metrics",
+          "args": {
+            "node_id": "node-eu-01"
+          },
+          "resp_ok": true
+        },
+        {
+          "turn": 3,
+          "tool": "fetch_node_metrics",
+          "args": {
+            "node_id": "node-eu-02"
+          },
+          "resp_ok": false
+        },
+        {
+          "turn": 3,
+          "tool": "fetch_node_metrics",
+          "args": {
+            "node_id": "node-eu-03"
+          },
+          "resp_ok": true
+        },
+        {
+          "turn": 4,
+          "tool": "fetch_node_metrics",
+          "args": {
+            "node_id": "node-eu-02"
+          },
+          "resp_ok": true
+        }
+      ]
+    }
+  },
+  "w3_vision_to_code": {
+    "inkling-2-small": {
+      "model": "inkling-2-small",
+      "status": 200,
+      "elapsed_s": 14.332,
+      "finish": "stop",
+      "pt": 637,
+      "ct": 1583,
+      "rt": 941,
+      "vision_ok": true,
+      "parsed_json": {
+        "failing_region": "EU-CENT",
+        "p99_ms": 842,
+        "sla_ms": 500,
+        "overrun_ms": 342,
+        "err_pct": 4.72,
+        "build": "V2.14.3-RC2"
+      },
+      "sandbox": {
+        "exit_code": 0,
+        "passed": 5,
+        "total": 5,
+        "failures": 0,
+        "errors": 0,
+        "all_pass": true,
+        "output_tail": "test_01_detects_latency_and_error_breach (test_alert.TestAlertEval.test_01_detects_latency_and_error_breach) ... ok\ntest_02_warning_when_only_one_threshold_breached (test_alert.TestAlertEval.test_02_warning_when_only_one_threshold_breached) ... ok\ntest_03_boundary_exact_equal_not_alert (test_alert.TestAlertEval.test_03_boundary_exact_equal_not_alert) ... ok\ntest_04_sorted_critical_then_overrun_desc (test_alert.TestAlertEval.test_04_sorted_critical_then_overrun_desc) ... ok\ntest_05_preserves_build_field (test_alert.TestAlertEval.test_05_preserves_build_field) ... ok\n\n----------------------------------------------------------------------\nRan 5 tests in 0.000s\n\nOK"
+      }
+    },
+    "inkling-2-mini": {
+      "model": "inkling-2-mini",
+      "status": 400,
+      "error": "{\"error\":{\"message\":\"The request was malformed or missing required parameters.\",\"type\":\"invalid_request_error\",\"param\":\"\",\"code\":null}}",
+      "vision_ok": false,
+      "code_passed": 0,
+      "code_total": 5
+    },
+    "inkling-small-thinking": {
+      "model": "inkling-small-thinking",
+      "status": 200,
+      "elapsed_s": 6.207,
+      "finish": "stop",
+      "pt": 1468,
+      "ct": 685,
+      "rt": 430,
+      "vision_ok": true,
+      "parsed_json": {
+        "failing_region": "EU-CENT",
+        "p99_ms": 842,
+        "sla_ms": 500,
+        "overrun_ms": 342,
+        "err_pct": 4.72,
+        "build": "v2.14.3-rc2"
+      },
+      "sandbox": {
+        "exit_code": 0,
+        "passed": 5,
+        "total": 5,
+        "failures": 0,
+        "errors": 0,
+        "all_pass": true,
+        "output_tail": "test_01_detects_latency_and_error_breach (test_alert.TestAlertEval.test_01_detects_latency_and_error_breach) ... ok\ntest_02_warning_when_only_one_threshold_breached (test_alert.TestAlertEval.test_02_warning_when_only_one_threshold_breached) ... ok\ntest_03_boundary_exact_equal_not_alert (test_alert.TestAlertEval.test_03_boundary_exact_equal_not_alert) ... ok\ntest_04_sorted_critical_then_overrun_desc (test_alert.TestAlertEval.test_04_sorted_critical_then_overrun_desc) ... ok\ntest_05_preserves_build_field (test_alert.TestAlertEval.test_05_preserves_build_field) ... ok\n\n----------------------------------------------------------------------\nRan 5 tests in 0.000s\n\nOK"
+      }
+    },
+    "mistral-5-flash": {
+      "model": "mistral-5-flash",
+      "status": 200,
+      "elapsed_s": 14.017,
+      "finish": "stop",
+      "pt": 918,
+      "ct": 1324,
+      "rt": 1012,
+      "vision_ok": true,
+      "parsed_json": {
+        "failing_region": "EU-CENT",
+        "p99_ms": 842,
+        "sla_ms": 500,
+        "overrun_ms": 342,
+        "err_pct": 4.72,
+        "build": "V2.14.3-RC2"
+      },
+      "sandbox": {
+        "exit_code": 0,
+        "passed": 5,
+        "total": 5,
+        "failures": 0,
+        "errors": 0,
+        "all_pass": true,
+        "output_tail": "test_01_detects_latency_and_error_breach (test_alert.TestAlertEval.test_01_detects_latency_and_error_breach) ... ok\ntest_02_warning_when_only_one_threshold_breached (test_alert.TestAlertEval.test_02_warning_when_only_one_threshold_breached) ... ok\ntest_03_boundary_exact_equal_not_alert (test_alert.TestAlertEval.test_03_boundary_exact_equal_not_alert) ... ok\ntest_04_sorted_critical_then_overrun_desc (test_alert.TestAlertEval.test_04_sorted_critical_then_overrun_desc) ... ok\ntest_05_preserves_build_field (test_alert.TestAlertEval.test_05_preserves_build_field) ... ok\n\n----------------------------------------------------------------------\nRan 5 tests in 0.000s\n\nOK"
+      }
+    }
+  },
+  "w4_42k_multihop_cache_n3": {
+    "inkling-2-small": {
+      "model": "inkling-2-small",
+      "turns": [
+        {
+          "turn": 1,
+          "status": 200,
+          "elapsed_s": 13.452,
+          "finish": "stop",
+          "pt": 44035,
+          "cached": 0,
+          "hit_pct": 0.0,
+          "ct": 3350,
+          "rt": 2669,
+          "math_ok": true,
+          "parsed": {
+            "worst_case_total_ms": 4200,
+            "lock_overrun_ms": 300,
+            "cascade_risk": true,
+            "limiting_key": "LEDGER_LOCK_LEASE_MS"
+          }
+        },
+        {
+          "turn": 2,
+          "status": 200,
+          "elapsed_s": 9.281,
+          "finish": "stop",
+          "pt": 44035,
+          "cached": 44032,
+          "hit_pct": 100.0,
+          "ct": 2288,
+          "rt": 1827,
+          "math_ok": true,
+          "parsed": {
+            "worst_case_total_ms": 4200,
+            "lock_overrun_ms": 300,
+            "cascade_risk": true,
+            "limiting_key": "LEDGER_LOCK_LEASE_MS"
+          }
+        },
+        {
+          "turn": 3,
+          "status": 200,
+          "elapsed_s": 9.808,
+          "finish": "stop",
+          "pt": 44035,
+          "cached": 44032,
+          "hit_pct": 100.0,
+          "ct": 2521,
+          "rt": 2004,
+          "math_ok": true,
+          "parsed": {
+            "worst_case_total_ms": 4200,
+            "lock_overrun_ms": 300,
+            "cascade_risk": true,
+            "limiting_key": "LEDGER_LOCK_LEASE_MS"
+          }
+        }
+      ],
+      "warm_cache_median_pct": 100.0,
+      "warm_latency_median_s": 9.544,
+      "all_3_math_ok": true
+    },
+    "inkling-2-mini": {
+      "model": "inkling-2-mini",
+      "turns": [
+        {
+          "turn": 1,
+          "status": 400,
+          "error": "{\"error\":{\"message\":\"The request was malformed or missing required parameters.\",\"type\":\"invalid_request_error\",\"param\":\"\",\"code\":null}}"
+        },
+        {
+          "turn": 2,
+          "status": 400,
+          "error": "{\"error\":{\"message\":\"The request was malformed or missing required parameters.\",\"type\":\"invalid_request_error\",\"param\":\"\",\"code\":null}}"
+        },
+        {
+          "turn": 3,
+          "status": 400,
+          "error": "{\"error\":{\"message\":\"The request was malformed or missing required parameters.\",\"type\":\"invalid_request_error\",\"param\":\"\",\"code\":null}}"
+        }
+      ],
+      "warm_cache_median_pct": null,
+      "warm_latency_median_s": null,
+      "all_3_math_ok": false
+    },
+    "inkling-small-thinking": {
+      "model": "inkling-small-thinking",
+      "turns": [
+        {
+          "turn": 1,
+          "status": 200,
+          "elapsed_s": 4.456,
+          "finish": "stop",
+          "pt": 35633,
+          "cached": 0,
+          "hit_pct": 0.0,
+          "ct": 300,
+          "rt": 260,
+          "math_ok": true,
+          "parsed": {
+            "worst_case_total_ms": 4200,
+            "lock_overrun_ms": 300,
+            "cascade_risk": true,
+            "limiting_key": "LEDGER_LOCK_LEASE_MS"
+          }
+        },
+        {
+          "turn": 2,
+          "status": 200,
+          "elapsed_s": 1.798,
+          "finish": "stop",
+          "pt": 35633,
+          "cached": 35584,
+          "hit_pct": 99.9,
+          "ct": 37,
+          "rt": 0,
+          "math_ok": false,
+          "parsed": {
+            "worst_case_total_ms": 4250,
+            "lock_overrun_ms": 350,
+            "cascade_risk": true,
+            "limiting_key": "LEDGER_LOCK_LEASE_MS"
+          }
+        },
+        {
+          "turn": 3,
+          "status": 200,
+          "elapsed_s": 2.533,
+          "finish": "stop",
+          "pt": 35633,
+          "cached": 35584,
+          "hit_pct": 99.9,
+          "ct": 37,
+          "rt": 0,
+          "math_ok": false,
+          "parsed": {
+            "worst_case_total_ms": 4250,
+            "lock_overrun_ms": 350,
+            "cascade_risk": true,
+            "limiting_key": "LEDGER_LOCK_LEASE_MS"
+          }
+        }
+      ],
+      "warm_cache_median_pct": 99.9,
+      "warm_latency_median_s": 2.165,
+      "all_3_math_ok": false
+    },
+    "mistral-5-flash": {
+      "model": "mistral-5-flash",
+      "turns": [
+        {
+          "turn": 1,
+          "status": 200,
+          "elapsed_s": 3.271,
+          "finish": "stop",
+          "pt": 36678,
+          "cached": 0,
+          "hit_pct": 0.0,
+          "ct": 134,
+          "rt": 97,
+          "math_ok": true,
+          "parsed": {
+            "worst_case_total_ms": 4200,
+            "lock_overrun_ms": 300,
+            "cascade_risk": true,
+            "limiting_key": "LEDGER_LOCK_LEASE_MS"
+          }
+        },
+        {
+          "turn": 2,
+          "status": 200,
+          "elapsed_s": 2.45,
+          "finish": "stop",
+          "pt": 36678,
+          "cached": 36352,
+          "hit_pct": 99.1,
+          "ct": 157,
+          "rt": 120,
+          "math_ok": true,
+          "parsed": {
+            "worst_case_total_ms": 4200,
+            "lock_overrun_ms": 300,
+            "cascade_risk": true,
+            "limiting_key": "LEDGER_LOCK_LEASE_MS"
+          }
+        },
+        {
+          "turn": 3,
+          "status": 200,
+          "elapsed_s": 5.702,
+          "finish": "stop",
+          "pt": 36678,
+          "cached": 36352,
+          "hit_pct": 99.1,
+          "ct": 714,
+          "rt": 677,
+          "math_ok": true,
+          "parsed": {
+            "worst_case_total_ms": 4200,
+            "lock_overrun_ms": 300,
+            "cascade_risk": true,
+            "limiting_key": "LEDGER_LOCK_LEASE_MS"
+          }
+        }
+      ],
+      "warm_cache_median_pct": 99.1,
+      "warm_latency_median_s": 4.076,
+      "all_3_math_ok": true
+    },
+    "deepseek-v4.1-flash-1214": {
+      "model": "deepseek-v4.1-flash-1214",
+      "turns": [
+        {
+          "turn": 1,
+          "status": 200,
+          "elapsed_s": 4.144,
+          "finish": "stop",
+          "pt": 39846,
+          "cached": 0,
+          "hit_pct": 0.0,
+          "ct": 447,
+          "rt": 408,
+          "math_ok": true,
+          "parsed": {
+            "worst_case_total_ms": 4200,
+            "lock_overrun_ms": 300,
+            "cascade_risk": true,
+            "limiting_key": "LEDGER_LOCK_LEASE_MS"
+          }
+        },
+        {
+          "turn": 2,
+          "status": 200,
+          "elapsed_s": 4.578,
+          "finish": "stop",
+          "pt": 39846,
+          "cached": 39808,
+          "hit_pct": 99.9,
+          "ct": 613,
+          "rt": 574,
+          "math_ok": true,
+          "parsed": {
+            "worst_case_total_ms": 4200,
+            "lock_overrun_ms": 300,
+            "cascade_risk": true,
+            "limiting_key": "LEDGER_LOCK_LEASE_MS"
+          }
+        },
+        {
+          "turn": 3,
+          "status": 200,
+          "elapsed_s": 7.3,
+          "finish": "stop",
+          "pt": 39846,
+          "cached": 39808,
+          "hit_pct": 99.9,
+          "ct": 966,
+          "rt": 927,
+          "math_ok": true,
+          "parsed": {
+            "worst_case_total_ms": 4200,
+            "lock_overrun_ms": 300,
+            "cascade_risk": true,
+            "limiting_key": "LEDGER_LOCK_LEASE_MS"
+          }
+        }
+      ],
+      "warm_cache_median_pct": 99.9,
+      "warm_latency_median_s": 5.939,
+      "all_3_math_ok": true
+    },
+    "glm-5.3": {
+      "model": "glm-5.3",
+      "turns": [
+        {
+          "turn": 1,
+          "status": 200,
+          "elapsed_s": 4.473,
+          "finish": "stop",
+          "pt": 36307,
+          "cached": 0,
+          "hit_pct": 0.0,
+          "ct": 188,
+          "rt": 62,
+          "math_ok": true,
+          "parsed": {
+            "worst_case_total_ms": 4200,
+            "lock_overrun_ms": 300,
+            "cascade_risk": true,
+            "limiting_key": "LEDGER_LOCK_LEASE_MS"
+          }
+        },
+        {
+          "turn": 2,
+          "status": 200,
+          "elapsed_s": 3.73,
+          "finish": "stop",
+          "pt": 36307,
+          "cached": 0,
+          "hit_pct": 0.0,
+          "ct": 148,
+          "rt": 103,
+          "math_ok": true,
+          "parsed": {
+            "worst_case_total_ms": 4200,
+            "lock_overrun_ms": 300,
+            "cascade_risk": true,
+            "limiting_key": "LEDGER_LOCK_LEASE_MS"
+          }
+        },
+        {
+          "turn": 3,
+          "status": 200,
+          "elapsed_s": 3.426,
+          "finish": "stop",
+          "pt": 36307,
+          "cached": 36288,
+          "hit_pct": 99.9,
+          "ct": 123,
+          "rt": 84,
+          "math_ok": true,
+          "parsed": {
+            "worst_case_total_ms": 4200,
+            "lock_overrun_ms": 300,
+            "cascade_risk": true,
+            "limiting_key": "LEDGER_LOCK_LEASE_MS"
+          }
+        }
+      ],
+      "warm_cache_median_pct": 49.95,
+      "warm_latency_median_s": 3.578,
+      "all_3_math_ok": true
+    }
+  },
+  "w5_infra_telemetry_n3": {
+    "inkling-2-small": {
+      "model": "inkling-2-small",
+      "hi_pt": [
+        16,
+        16
+      ],
+      "hi_drift": false,
+      "ttft_any": {
+        "n": 3,
+        "median": 1.25,
+        "p90": 1.676,
+        "min": 1.235,
+        "max": 1.783,
+        "values": [
+          1.235,
+          1.25,
+          1.783
+        ]
+      },
+      "ttft_content": {
+        "n": 3,
+        "median": 4.919,
+        "p90": 7.119,
+        "min": 3.698,
+        "max": 7.669,
+        "values": [
+          4.919,
+          7.669,
+          3.698
+        ]
+      },
+      "tps": {
+        "n": 3,
+        "median": 249.8,
+        "p90": 290.84,
+        "min": 226.2,
+        "max": 301.1,
+        "values": [
+          226.2,
+          301.1,
+          249.8
+        ]
+      },
+      "sse_delta_keys": [
+        "content",
+        "reasoning",
+        "reasoning_details",
+        "role"
+      ],
+      "sample_sse": {
+        "first_reasoning_frame": {
+          "choices": [
+            {
+              "delta": {
+                "reasoning": "The user asks",
+                "reasoning_details": [
+                  {
+                    "format": "unknown",
+                    "index": 0,
+                    "text": "The user asks",
+                    "type": "reasoning.text"
+                  }
+                ]
+              },
+              "finish_reason": null,
+              "index": 0
+            }
+          ],
+          "created": 1797867398,
+          "id": "chatcmpl-6ac47ecc-47a5-40f7-9ae4-a2197609919a",
+          "model": "inkling-2-small",
+          "object": "chat.completion.chunk"
+        },
+        "first_content_frame": {
+          "choices": [
+            {
+              "delta": {
+                "content": "1"
+              },
+              "finish_reason": null,
+              "index": 0
+            }
+          ],
+          "created": 1797867398,
+          "id": "chatcmpl-6ac47ecc-47a5-40f7-9ae4-a2197609919a",
+          "model": "inkling-2-small",
+          "object": "chat.completion.chunk"
+        },
+        "finish": "stop",
+        "ct": 1159,
+        "rt": 851
+      },
+      "anthropic_text": {
+        "status": 200,
+        "elapsed_s": 1.729,
+        "stop_reason": "end_turn",
+        "block_types": [
+          "thinking",
+          "text"
+        ],
+        "text": "PROTOCOL_OK",
+        "error": null
+      },
+      "anthropic_tool": {
+        "status": 200,
+        "elapsed_s": 2.029,
+        "stop_reason": "tool_use",
+        "block_types": [
+          "thinking",
+          "tool_use"
+        ],
+        "tool_use_ok": true,
+        "error": null
+      }
+    },
+    "inkling-2-mini": {
+      "model": "inkling-2-mini",
+      "hi_pt": [
+        null,
+        null
+      ],
+      "hi_drift": true,
+      "ttft_any": {
+        "n": 0,
+        "median": null,
+        "p90": null,
+        "min": null,
+        "max": null,
+        "values": []
+      },
+      "ttft_content": {
+        "n": 0,
+        "median": null,
+        "p90": null,
+        "min": null,
+        "max": null,
+        "values": []
+      },
+      "tps": {
+        "n": 0,
+        "median": null,
+        "p90": null,
+        "min": null,
+        "max": null,
+        "values": []
+      },
+      "sse_delta_keys": [],
+      "sample_sse": null,
+      "anthropic_text": {
+        "status": 400,
+        "elapsed_s": 0.836,
+        "stop_reason": null,
+        "block_types": null,
+        "text": null,
+        "error": "{\"error\":{\"type\":\"\\u003cnil\\u003e\",\"message\":\"The request was malformed or missing required parameters. (request id: 202612211536374382957288268d9d6orxZ8b6M)\"},\"type\":\"error\"}"
+      },
+      "anthropic_tool": {
+        "status": 400,
+        "elapsed_s": 0.482,
+        "stop_reason": null,
+        "block_types": null,
+        "tool_use_ok": false,
+        "error": "{\"error\":{\"type\":\"\\u003cnil\\u003e\",\"message\":\"The request was malformed or missing required parameters. (request id: 202612211536382476077198268d9d6RY8rWWez)\"},\"type\":\"error\"}"
+      }
+    },
+    "inkling-small-thinking": {
+      "model": "inkling-small-thinking",
+      "hi_pt": [
+        16,
+        16
+      ],
+      "hi_drift": false,
+      "ttft_any": {
+        "n": 3,
+        "median": 1.318,
+        "p90": 1.384,
+        "min": 1.29,
+        "max": 1.401,
+        "values": [
+          1.318,
+          1.29,
+          1.401
+        ]
+      },
+      "ttft_content": {
+        "n": 3,
+        "median": 4.398,
+        "p90": 5.08,
+        "min": 3.582,
+        "max": 5.25,
+        "values": [
+          4.398,
+          3.582,
+          5.25
+        ]
+      },
+      "tps": {
+        "n": 3,
+        "median": 224.1,
+        "p90": 239.3,
+        "min": 220.5,
+        "max": 243.1,
+        "values": [
+          224.1,
+          243.1,
+          220.5
+        ]
+      },
+      "sse_delta_keys": [
+        "content",
+        "reasoning",
+        "reasoning_details",
+        "role"
+      ],
+      "sample_sse": {
+        "first_reasoning_frame": {
+          "choices": [
+            {
+              "delta": {
+                "reasoning": "The",
+                "reasoning_details": [
+                  {
+                    "format": "unknown",
+                    "index": 0,
+                    "text": "The",
+                    "type": "reasoning.text"
+                  }
+                ]
+              },
+              "finish_reason": null,
+              "index": 0
+            }
+          ],
+          "created": 1797867397,
+          "id": "chatcmpl-6a4eeac0-5bc7-4827-9a65-44ed9c330aa0",
+          "model": "inkling-small-thinking",
+          "object": "chat.completion.chunk"
+        },
+        "first_content_frame": {
+          "choices": [
+            {
+              "delta": {
+                "content": "1"
+              },
+              "finish_reason": null,
+              "index": 0
+            }
+          ],
+          "created": 1797867397,
+          "id": "chatcmpl-6a4eeac0-5bc7-4827-9a65-44ed9c330aa0",
+          "model": "inkling-small-thinking",
+          "object": "chat.completion.chunk"
+        },
+        "finish": "stop",
+        "ct": 1061,
+        "rt": 732
+      },
+      "anthropic_text": {
+        "status": 400,
+        "elapsed_s": 0.418,
+        "stop_reason": null,
+        "block_types": null,
+        "text": null,
+        "error": "{\"error\":{\"type\":\"\\u003cnil\\u003e\",\"message\":\"This model is not supported on this endpoint. Please use the appropriate endpoint. (request id: 202612211536547736408668268d9d6qcUsi1Nf)\"},\"type\":\"error\"}"
+      },
+      "anthropic_tool": {
+        "status": 400,
+        "elapsed_s": 0.636,
+        "stop_reason": null,
+        "block_types": null,
+        "tool_use_ok": false,
+        "error": "{\"error\":{\"type\":\"\\u003cnil\\u003e\",\"message\":\"This model is not supported on this endpoint. Please use the appropriate endpoint. (request id: 202612211536551953902108268d9d6HqlBSVll)\"},\"type\":\"error\"}"
+      }
+    },
+    "mistral-5-flash": {
+      "model": "mistral-5-flash",
+      "hi_pt": [
+        16,
+        16
+      ],
+      "hi_drift": false,
+      "ttft_any": {
+        "n": 3,
+        "median": 1.594,
+        "p90": 2.867,
+        "min": 1.533,
+        "max": 3.185,
+        "values": [
+          1.594,
+          3.185,
+          1.533
+        ]
+      },
+      "ttft_content": {
+        "n": 3,
+        "median": 12.213,
+        "p90": 15.024,
+        "min": 6.845,
+        "max": 15.727,
+        "values": [
+          6.845,
+          15.727,
+          12.213
+        ]
+      },
+      "tps": {
+        "n": 3,
+        "median": 148.3,
+        "p90": 181.9,
+        "min": 141.3,
+        "max": 190.3,
+        "values": [
+          190.3,
+          148.3,
+          141.3
+        ]
+      },
+      "sse_delta_keys": [
+        "content",
+        "reasoning",
+        "reasoning_details",
+        "role"
+      ],
+      "sample_sse": {
+        "first_reasoning_frame": {
+          "choices": [
+            {
+              "delta": {
+                "reasoning": "I need respond to",
+                "reasoning_details": [
+                  {
+                    "format": "unknown",
+                    "index": 0,
+                    "text": "I need respond to",
+                    "type": "reasoning.text"
+                  }
+                ]
+              },
+              "finish_reason": null,
+              "index": 0
+            }
+          ],
+          "created": 1797867399,
+          "id": "chatcmpl-5f5184ac-2262-43eb-8eb0-1bd5d789fe83",
+          "model": "mistral-5-flash",
+          "object": "chat.completion.chunk"
+        },
+        "first_content_frame": {
+          "choices": [
+            {
+              "delta": {
+                "content": "1. **Transport"
+              },
+              "finish_reason": null,
+              "index": 0
+            }
+          ],
+          "created": 1797867399,
+          "id": "chatcmpl-5f5184ac-2262-43eb-8eb0-1bd5d789fe83",
+          "model": "mistral-5-flash",
+          "object": "chat.completion.chunk"
+        },
+        "finish": "stop",
+        "ct": 1248,
+        "rt": 996
+      },
+      "anthropic_text": {
+        "status": 200,
+        "elapsed_s": 1.81,
+        "stop_reason": "end_turn",
+        "block_types": [
+          "thinking",
+          "text"
+        ],
+        "text": "PROTOCOL_OK",
+        "error": null
+      },
+      "anthropic_tool": {
+        "status": 200,
+        "elapsed_s": 5.999,
+        "stop_reason": "tool_use",
+        "block_types": [
+          "thinking",
+          "tool_use"
+        ],
+        "tool_use_ok": true,
+        "error": null
+      }
+    },
+    "deepseek-v4.1-flash-1214": {
+      "model": "deepseek-v4.1-flash-1214",
+      "hi_pt": [
+        31,
+        31
+      ],
+      "hi_drift": false,
+      "ttft_any": {
+        "n": 3,
+        "median": 0.509,
+        "p90": 0.519,
+        "min": 0.507,
+        "max": 0.521,
+        "values": [
+          0.521,
+          0.509,
+          0.507
+        ]
+      },
+      "ttft_content": {
+        "n": 3,
+        "median": 6.536,
+        "p90": 7.946,
+        "min": 5.75,
+        "max": 8.299,
+        "values": [
+          5.75,
+          6.536,
+          8.299
+        ]
+      },
+      "tps": {
+        "n": 3,
+        "median": 133.6,
+        "p90": 137.36,
+        "min": 133.0,
+        "max": 138.3,
+        "values": [
+          133.6,
+          138.3,
+          133.0
+        ]
+      },
+      "sse_delta_keys": [
+        "content",
+        "reasoning_content",
+        "role"
+      ],
+      "sample_sse": {
+        "first_reasoning_frame": {
+          "choices": [
+            {
+              "delta": {
+                "content": "",
+                "reasoning_content": "We",
+                "role": "assistant",
+                "tool_calls": null
+              },
+              "finish_reason": null,
+              "index": 0,
+              "logprobs": null
+            }
+          ],
+          "created": 1797867395,
+          "id": "chatcmpl-bd3222a6-034c-40d0-ba55-15931c02e9f3",
+          "model": "deepseek-v4.1-flash-1214",
+          "object": "chat.completion.chunk",
+          "service_tier": "default",
+          "usage": null
+        },
+        "first_content_frame": {
+          "choices": [
+            {
+              "delta": {
+                "content": "1. HTTP/2 runs",
+                "reasoning_content": null,
+                "role": null,
+                "tool_calls": null
+              },
+              "finish_reason": null,
+              "index": 0,
+              "logprobs": null
+            }
+          ],
+          "created": 1797867395,
+          "id": "chatcmpl-bd3222a6-034c-40d0-ba55-15931c02e9f3",
+          "model": "deepseek-v4.1-flash-1214",
+          "object": "chat.completion.chunk",
+          "service_tier": "default",
+          "usage": null
+        },
+        "finish": "stop",
+        "ct": 876,
+        "rt": 614
+      },
+      "anthropic_text": {
+        "status": 200,
+        "elapsed_s": 0.772,
+        "stop_reason": "end_turn",
+        "block_types": [
+          "thinking",
+          "text"
+        ],
+        "text": "PROTOCOL_OK",
+        "error": null
+      },
+      "anthropic_tool": {
+        "status": 200,
+        "elapsed_s": 0.978,
+        "stop_reason": "tool_use",
+        "block_types": [
+          "thinking",
+          "tool_use"
+        ],
+        "tool_use_ok": true,
+        "error": null
+      }
+    },
+    "glm-5.3": {
+      "model": "glm-5.3",
+      "hi_pt": [
+        null,
+        null
+      ],
+      "hi_drift": true,
+      "ttft_any": {
+        "n": 2,
+        "median": 1.415,
+        "p90": 1.715,
+        "min": 1.04,
+        "max": 1.79,
+        "values": [
+          1.79,
+          1.04
+        ]
+      },
+      "ttft_content": {
+        "n": 2,
+        "median": 1.502,
+        "p90": 1.81,
+        "min": 1.118,
+        "max": 1.887,
+        "values": [
+          1.887,
+          1.118
+        ]
+      },
+      "tps": {
+        "n": 2,
+        "median": 147.45,
+        "p90": 153.09,
+        "min": 140.4,
+        "max": 154.5,
+        "values": [
+          140.4,
+          154.5
+        ]
+      },
+      "sse_delta_keys": [
+        "content",
+        "reasoning",
+        "reasoning_details",
+        "role"
+      ],
+      "sample_sse": {
+        "first_reasoning_frame": {
+          "choices": [
+            {
+              "delta": {
+                "reasoning": "User",
+                "reasoning_details": [
+                  {
+                    "format": "unknown",
+                    "index": 0,
+                    "text": "User",
+                    "type": "reasoning.text"
+                  }
+                ]
+              },
+              "finish_reason": null,
+              "index": 0
+            }
+          ],
+          "created": 1797867396,
+          "id": "chatcmpl-7b7051ab-bc6e-45a4-8a50-80a352d0fbb6",
+          "model": "glm-5.3",
+          "object": "chat.completion.chunk"
+        },
+        "first_content_frame": {
+          "choices": [
+            {
+              "delta": {
+                "content": "# HTTP"
+              },
+              "finish_reason": null,
+              "index": 0
+            }
+          ],
+          "created": 1797867396,
+          "id": "chatcmpl-7b7051ab-bc6e-45a4-8a50-80a352d0fbb6",
+          "model": "glm-5.3",
+          "object": "chat.completion.chunk"
+        },
+        "finish": "stop",
+        "ct": 371,
+        "rt": 25
+      },
+      "anthropic_text": {
+        "status": 200,
+        "elapsed_s": 1.996,
+        "stop_reason": "end_turn",
+        "block_types": [
+          "thinking",
+          "text"
+        ],
+        "text": "PROTOCOL_OK",
+        "error": null
+      },
+      "anthropic_tool": {
+        "status": 200,
+        "elapsed_s": 1.239,
+        "stop_reason": "tool_use",
+        "block_types": [
+          "tool_use"
+        ],
+        "tool_use_ok": true,
+        "error": null
+      }
+    }
+  },
+  "total_elapsed_s": 216.1
+}

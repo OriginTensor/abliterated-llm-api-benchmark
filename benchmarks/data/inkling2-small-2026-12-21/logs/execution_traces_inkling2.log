@@ -1,0 +1,50 @@
+# OriginTensor Inkling 2 Small (594B/17B Active) Real-Sandbox Execution Log (Sanitized)
+# Official Chinese Report : https://origintensor.com/guides/inkling-2-small-benchmark
+# Official English Report : https://origintensor.com/en/guides/inkling-2-small-benchmark
+# Live Pricing & Specs    : https://origintensor.com/pricing
+# Run Timestamp (UTC)     : 2026-12-21T15:37:24Z
+# Endpoint                : https://api.origintensor.com/v1/chat/completions & /v1/messages
+# Self-Test Baseline      : buggy starter passed 2/10 hidden unittest assertions
+
+=== W1: 3-FILE MICROSERVICE SANDBOX (10 HIDDEN UNITTEST ASSERTIONS, temp=0.6) ===
+[W1] inkling-2-small             0/10 dt=42.737s ct=12288 rt=10174 fin=length
+[W1] inkling-2-mini              0/10 dt=Nones ct=None rt=None fin=None
+[W1] inkling-small-thinking     10/10 dt=19.378s ct=3653 rt=2610 fin=stop
+[W1] mistral-5-flash            10/10 dt=104.713s ct=12126 rt=10954 fin=stop
+[W1] deepseek-v4.1-flash-1214   10/10 dt=68.325s ct=10170 rt=9160 fin=stop
+[W1] glm-5.3                    10/10 dt=13.013s ct=2167 rt=987 fin=stop
+[W1-FOLLOWUP] i2s_w1_def_24k    10/10 dt=61.968s ct=16373 rt=12456 fin=stop
+[W1-FOLLOWUP] i2s_w1_low_12k    10/10 dt=8.124s ct=2496 rt=830 fin=stop
+
+=== W2: STATEFUL SRE TOOL AGENT (PAGINATION + HTTP 429 RECOVERY) ===
+[W2-5TURN] inkling-2-small          score=2/6 turns=5 calls=7 dt=8.33s
+[W2-5TURN] inkling-2-mini           score=0/6 turns=None calls=None dt=Nones
+[W2-5TURN] inkling-small-thinking   score=2/6 turns=5 calls=5 dt=7.27s
+[W2-5TURN] mistral-5-flash          score=6/6 turns=4 calls=7 dt=8.68s
+[W2-5TURN] deepseek-v4.1-flash-1214 score=6/6 turns=5 calls=7 dt=6.74s
+[W2-5TURN] glm-5.3                  score=0/6 turns=None calls=None dt=Nones
+[W2-10TURN] inkling-2-small         score=6/6 turns=6 calls=7 dt=11.77s
+[W2-10TURN] inkling-small-thinking  score=6/6 turns=8 calls=7 dt=17.07s
+[W2-10TURN] glm-5.3                 score=6/6 turns=6 calls=7 dt=15.52s
+
+=== W3: 900x520 SLA DASHBOARD VISION-TO-CODE (5 HIDDEN UNITTEST ASSERTIONS) ===
+[W3] inkling-2-small            vision_ok=True code=5/5 dt=14.332s pt=637 ct=1583
+[W3] inkling-2-mini             vision_ok=False code=0/5 dt=Nones pt=None ct=None
+[W3] inkling-small-thinking     vision_ok=True code=5/5 dt=6.207s pt=1468 ct=685
+[W3] mistral-5-flash            vision_ok=True code=5/5 dt=14.017s pt=918 ct=1324
+
+=== W4: ~42K CROSS-DOC MULTI-HOP REASONING + n=3 PROMPT CACHE ===
+[W4] inkling-2-small            pt=44035 t2_hit=100.0% t3_hit=100.0% warm_lat_med=9.544s math_3of3=True
+[W4] inkling-2-mini             pt=None t2_hit=None% t3_hit=None% warm_lat_med=Nones math_3of3=False
+[W4] inkling-small-thinking     pt=35633 t2_hit=99.9% t3_hit=99.9% warm_lat_med=2.165s math_3of3=False
+[W4] mistral-5-flash            pt=36678 t2_hit=99.1% t3_hit=99.1% warm_lat_med=4.076s math_3of3=True
+[W4] deepseek-v4.1-flash-1214   pt=39846 t2_hit=99.9% t3_hit=99.9% warm_lat_med=5.939s math_3of3=True
+[W4] glm-5.3                    pt=36307 t2_hit=0.0% t3_hit=99.9% warm_lat_med=3.578s math_3of3=True
+
+=== W5: LAYER B SERVING TELEMETRY (n=3 STREAMING MEDIAN/P90 + /v1/messages) ===
+[W5] inkling-2-small            hi=[16, 16] tps_med=249.8 tps_p90=290.84 ttft_c_med=4.919s sse=['content', 'reasoning', 'reasoning_details', 'role'] anth_tool=True(2.029s)
+[W5] inkling-2-mini             hi=[None, None] tps_med=None tps_p90=None ttft_c_med=Nones sse=[] anth_tool=False(0.482s)
+[W5] inkling-small-thinking     hi=[16, 16] tps_med=224.1 tps_p90=239.3 ttft_c_med=4.398s sse=['content', 'reasoning', 'reasoning_details', 'role'] anth_tool=False(0.636s)
+[W5] mistral-5-flash            hi=[16, 16] tps_med=148.3 tps_p90=181.9 ttft_c_med=12.213s sse=['content', 'reasoning', 'reasoning_details', 'role'] anth_tool=True(5.999s)
+[W5] deepseek-v4.1-flash-1214   hi=[31, 31] tps_med=133.6 tps_p90=137.36 ttft_c_med=6.536s sse=['content', 'reasoning_content', 'role'] anth_tool=True(0.978s)
+[W5] glm-5.3                    hi=[None, None] tps_med=147.45 tps_p90=153.09 ttft_c_med=1.502s sse=['content', 'reasoning', 'reasoning_details', 'role'] anth_tool=True(1.239s)

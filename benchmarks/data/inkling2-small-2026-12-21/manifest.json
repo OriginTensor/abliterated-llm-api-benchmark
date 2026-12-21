@@ -1,0 +1,40 @@
+{
+  "benchmark": "Inkling 2 Small (594B / 17B Active) vs Open-Weight Peers — Multi-Trial Real-Sandbox Field Test",
+  "date": "2026-12-21",
+  "endpoint": "https://api.origintensor.com/v1/chat/completions",
+  "anthropic_endpoint": "https://api.origintensor.com/v1/messages",
+  "models_completed": [
+    "inkling-2-small",
+    "inkling-small-thinking",
+    "mistral-5-flash",
+    "deepseek-v4.1-flash-1214",
+    "glm-5.3"
+  ],
+  "excluded_due_to_serving_400": [
+    "inkling-2-mini"
+  ],
+  "workloads": {
+    "W1": "3-file Python microservice bugfix verified against 10 hidden unittest assertions in isolated temp sandbox (temp=0.6)",
+    "W2": "Stateful multi-turn SRE tool agent with injected pagination cursor and transient HTTP 429 retry",
+    "W3": "900x520 SLA bar-chart + table PNG vision-to-code verified against 5 hidden unittest assertions",
+    "W4": "42K cross-document multi-hop timeout/lease arithmetic + n=3 cold/warm Prompt Cache economics",
+    "W5": "Layer B serving telemetry (n=3 median & P90 TTFT/TPS, 2x Hi drift, SSE delta keys, Anthropic /v1/messages)"
+  },
+  "files": [
+    "inkling2_5workload_sanitized.json",
+    "inkling2_fair_followup_sanitized.json",
+    "logs/execution_traces_inkling2.log"
+  ],
+  "scripts": [
+    "scripts/bench_core.py",
+    "scripts/bench_inkling2_small.py"
+  ],
+  "reports": {
+    "zh_summary_card": "guides/inkling-2-small-benchmark-zh.md",
+    "en_summary_card": "guides/inkling-2-small-benchmark.md",
+    "zh_web_canonical": "https://origintensor.com/guides/inkling-2-small-benchmark",
+    "en_web_canonical": "https://origintensor.com/en/guides/inkling-2-small-benchmark",
+    "live_pricing": "https://origintensor.com/pricing",
+    "cache_calculator": "https://origintensor.com/tools/llm-cache-cost-calculator"
+  }
+}

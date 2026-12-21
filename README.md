@@ -21,7 +21,7 @@
     <a href="https://origintensor.com/guides/uncensored-open-llm-api">原生开源与消融微调大模型 API 指南</a> ·
     <a href="https://origintensor.com/guides/model-comparison-2026">30 秒低误拒开源大模型选型表</a> ·
     <a href="https://origintensor.com/benchmarks">公开实测基准中心</a> ·
-    <a href="https://origintensor.com/guides">77 篇实战指南库</a>
+    <a href="https://origintensor.com/guides">78 篇实战指南库</a>
   </p>
 </div>
 
@@ -120,6 +120,7 @@ python3 scripts/verify_tee_attestation.py --model glm-5.3-uncensored-private
 
 | 主题 | 中文版 | English | 完整原文 |
 | :--- | :--- | :--- | :--- |
+| **Inkling 2 Small（594B / 17B 激活）真沙箱实战评测（含 15 项 `unittest` 与 `n=3` 吞吐）** | [中文](./guides/inkling-2-small-benchmark-zh.md) | [English](./guides/inkling-2-small-benchmark.md) | [官网中文](https://origintensor.com/guides/inkling-2-small-benchmark) / [EN](https://origintensor.com/en/guides/inkling-2-small-benchmark) |
 | **Mistral 5 Flash 与 Nano 五轮深度实战评测（含双价格倒挂、51K 缓存与视觉 OCR）** | [中文](./guides/mistral-5-flash-nano-benchmark-zh.md) | [English](./guides/mistral-5-flash-nano-benchmark.md) | [官网中文](https://origintensor.com/guides/mistral-5-flash-nano-benchmark) / [EN](https://origintensor.com/en/guides/mistral-5-flash-nano-benchmark) |
 | **DeepSeek-V4.1-Flash-1214 消融微调版 vs 官方原版（220 次三轮实测 · 含无铺垫直球压测）** | [中文](./guides/deepseek-v4-1-flash-1214-abliterated-vs-base-benchmark-zh.md) | [English](./guides/deepseek-v4-1-flash-1214-abliterated-vs-base-benchmark.md) | [官网中文](https://origintensor.com/guides/deepseek-v4-1-flash-1214-abliterated-benchmark) / [EN](https://origintensor.com/en/guides/deepseek-v4-1-flash-1214-abliterated-benchmark) |
 | **DeepSeek-V4.1-Flash-1214 六维实战评测与源码级复盘（60 组实跑 + Chrome WebGL 实拍）** | [中文](./guides/deepseek-v4-1-flash-1214-6dim-benchmark-zh.md) | [English](./guides/deepseek-v4-1-flash-1214-6dim-benchmark.md) | [官网深度版](https://origintensor.com/guides/deepseek-v4-1-flash-1214-benchmark) |
