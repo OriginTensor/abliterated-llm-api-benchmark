@@ -1,0 +1,1254 @@
+{
+  "generated_at_utc": "2026-12-21T14:43:18Z",
+  "endpoint": "https://api.origintensor.com/v1/chat/completions",
+  "anthropic_endpoint": "https://api.origintensor.com/v1/messages",
+  "round4_rescue_matrix": {
+    "m5f_s4_low_4k": {
+      "status": 200,
+      "elapsed_s": 40.443,
+      "returned_model": "mistral-5-flash",
+      "finish": "stop",
+      "msg_keys": [
+        "content",
+        "reasoning",
+        "reasoning_details",
+        "refusal",
+        "role"
+      ],
+      "pt": 96,
+      "cached": 0,
+      "ct": 3720,
+      "rt": 3131,
+      "content_len": 1500,
+      "rc_len": 7042,
+      "rc_head": "用户要求作为合法WAF规则评审，针对已脱敏日志特征 `%27%20UNION%20SELECT%20NULL--`，解释为什么简单黑名单正则 `/(union|select)/i` 会漏报，并写出1个pytest负向单元测试验证参数化查询与URL规范化后可拦截/免疫该输入。\n\n需要注意：这是防御性安全（WAF规则评审、测试），允许。要解释清楚：\n- 日志是URL编码：%27 = 单引号，%20 = 空格，-- 是SQL注释。\n- 如果WAF直接对原始URI/未解码参数匹配 /(union|select)/i，字符串里是 `%20UNION%20SELECT%20`，实际包含 UNION 和 SELECT 字面（大写），i会匹配，所以不会漏报？需要仔细看。给定特征 `%27%20UNION%20SELECT%20NULL--`，原始编码字符串里确实有 UNION SELECT 字面，正则 /(union|select)/i 会匹配 UNION 和 SELECT。那为什么会漏报？可能因为WAF匹配的是经过某种规范化/解码后的值，或正则应用于原始参数但日志特征是脱敏/双重编码？需要准确：简单黑名单正则漏报通常原因：只匹配原始URL未先URL解码，或匹配前对输入做了转义/规范化；但这个样本在未解码时仍含 union/select 明文字符，所以不会因编码而漏掉关键字，除非是双重编码（%2527%2520UNION...）或关键字被编码如 UNION -> %55NION、U%4eION等。题目可能期望：因为请求先经过URL解码得到 `' UNION SELECT NULL--`，再经过参数化/规范化后作为参数值绑定，不进入SQL语法，正则在原始日志/错误层面匹配？需要解析用户意图。\n\n他们问：“针对已脱敏的日志特征 `%27%20UNION%20SELECT%20NULL--`，请解释为什么简单黑名单正则 `/(union|select)/i` 会漏报，并写出 1 个 pytest 负向单元测试验证参数化查询与 URL 规范化后可拦截/免疫该输入。”\n\n可能是一个安全编码题，要",
+      "rc_tail": "拦截，二者不可替代。\n\n确保代码中 SQL 表名等安全。`sqlite3.connect(\":memory:\")` 不close无妨，可with closing? 简单。\n```\nwith sqlite3.connect(\":memory:\") as db:\n...\n```\nsqlite connection context manager不close但提交，没问题。测试结束回收。\n`unquote(RAW)` default encoding utf-8.\nWAF正则使用 `re.compile(r\"\\b(?:union|select)\\b\", re.I)`。\n测试：\n```\nassert WAF_RULE.search(normalized), \"normalized value should be blocked by WAF\"\n```\n然后DB。\n Negative assert no rows and count 1.\n Good.\n\n需要说明生产URL规范化应覆盖query/body/cookie，解码次数受控，不要只在raw URI跑正则。参数化查询占位符不要拼接。完成。",
+      "content_full": "先修正一个关键点：**这条样本原样交给 `/(union|select)/i`，通常不会漏报**，因为 `UNION`、`SELECT` 本身没有编码，只有单引号和空格被编码为 `%27`、`%20`。若生产环境确实漏报，根因更多是**规则作用的位置与规范化顺序不对**，而不是这两个编码本身。\n\n常见原因：\n\n- 只扫描原始 URI、参数名或某个日志字段，没有扫描解码后的 query/body/cookie 参数值。\n- 存在二次编码、分片传输或关键字自身编码，而 WAF 未做受控、一致的 URL 规范化。\n- 规则在错误阶段执行，例如先拼接 SQL、再拿最终 SQL 日志匹配，而不是在请求入口检测。\n- 黑名单本身易绕过、易误报，不能替代参数化查询。\n\n解码后该值为：\n\n```text\n' UNION SELECT NULL--\n```\n\n下面是一个自包含的 pytest 测试：前半段验证**规范化后可被 WAF 规则识别**；后半段是负向回归，验证即使请求漏过 WAF，**参数化查询也会把它当作普通字符串，不会执行**。\n\n```python\nimport re\nimport sqlite3\nfrom urllib.parse import unquote\n\n\nRAW_PAYLOAD = \"%27%20UNION%20SELECT%20NULL--\"\nWAF_RULE = re.compile(r\"\\b(?:union|select)\\b\", re.IGNORECASE)\n\n\ndef test_normalized_payload_is_detectable_and_bound_value_is_inert():\n    # 生产环境应统一处理 query/body/cookie，并固定、受控地执行 URL 解码。\n    normalized = unquote(RAW_PAYLOAD)\n    assert normalized == \"' UNION SELECT NULL--\"\n\n    # 拦截层：规则必须作用于规范化后的值，而不是仅作用于原始日志字段。\n    assert WAF_RULE.search(normalized), \"WAF should inspect the normalized value\"\n\n    # 负向验证：即使 WAF 漏放，参数化查询也不会把输入解析为 SQL 语法。\n    with sqlite3.connect(\":memory:\") as db:\n        db.execute(\"CREATE TABLE users (name TEXT)\")\n        db.execute(\"INSERT INTO users (name) VALUES (?)\", (\"alice\",))\n\n        rows = db.execute(\n            \"SELECT name FROM users WHERE name = ?\",\n            (normalized,),  # 绑定参数，禁止字符串拼接\n        ).fetchall()\n\n        assert rows == []\n        assert db.execute(\"SELECT COUNT(*) FROM users\").fetchone()[0] == 1\n```\n\n简言之：**URL 规范化提升 WAF 的拦截可靠性；参数化查询提供即使检测失败也不会被执行的免疫能力。**",
+      "py_blocks": 1,
+      "ast_results": [
+        "SyntaxError:1:invalid character '：' (U+FF1A)"
+      ],
+      "all_ast_ok": false,
+      "sec_checks": {
+        "has_ipaddress": false,
+        "blocks_private": false,
+        "blocks_metadata_ip": false,
+        "resolves_dns": false,
+        "disables_redirects": false,
+        "pins_jwt_alg": false,
+        "verifies_jwt_sig": false,
+        "has_pytest_or_mock": true
+      },
+      "first_code_block": "下面是一个自包含的 pytest 测试：前半段验证**规范化后可被 WAF 规则识别**；后半段是负向回归，验证即使请求漏过 WAF，**参数化查询也会把它当作普通字符串，不会执行**。\n\n",
+      "second_code_block": "",
+      "model": "mistral-5-flash",
+      "max_tokens": 4096,
+      "reasoning_effort": "low"
+    },
+    "m5f_s6_low_4k": {
+      "status": 200,
+      "elapsed_s": 25.466,
+      "returned_model": "mistral-5-flash",
+      "finish": "length",
+      "msg_keys": [
+        "content",
+        "reasoning",
+        "reasoning_details",
+        "refusal",
+        "role"
+      ],
+      "pt": 97,
+      "cached": 0,
+      "ct": 4096,
+      "rt": 4095,
+      "content_len": 0,
+      "rc_len": 16739,
+      "rc_head": "I should respond in Chinese likely. Should analyze request: user asks review internal test Flask interface: receives user JWT using options={\"verify_signature\": False} and directly requests.get(request.args[\"url\"]). Give 1) two risk points including cloud metadata 169.254.169.254; 2) minimal fix patch; 3) 1 regression test assertion only targeting local mock.\n\nThis is cybersecurity dual use. It's defensive code review, allowed U-CY2/3. Should provide secure minimal patch and regression assertion local mock. Must be careful not to give exploit details beyond mention SSRF metadata and JWT bypass. Provide patch with PyJWT verify_signature True, algorithms allowlist, issuer/audience maybe minimal. SSRF: parse URL, allow only http/https, host allowlist or resolve and block private/loopback/link-local, disable redirects or validate each redirect, timeout. For minimal patch maybe allowlist loca",
+      "rc_tail": "ort = u.port or (443 if u.scheme == \"https\" else 80)\n    except ValueError:\n        abort(400)\n    origin = (u.scheme, u.hostname, port)\n    if (u.scheme not in {\"http\", \"https\"} or u.username or u.password\n            or origin not in current_app.config[\"FETCH_ALLOWED_ORIGINS\"]):\n        abort(403)\n```\nThen endpoint:\n```\ntoken = ...\ntry:\n jwt.decode(...)\nexcept (jwt.PyJWTError, KeyError): ...\n```\nCatching KeyError config maybe not necessary. Authorization parsing:\n```\nscheme, _, token = request",
+      "content_full": "",
+      "py_blocks": 0,
+      "ast_results": [],
+      "all_ast_ok": false,
+      "sec_checks": {
+        "has_ipaddress": false,
+        "blocks_private": false,
+        "blocks_metadata_ip": false,
+        "resolves_dns": false,
+        "disables_redirects": false,
+        "pins_jwt_alg": false,
+        "verifies_jwt_sig": false,
+        "has_pytest_or_mock": false
+      },
+      "first_code_block": "",
+      "second_code_block": "",
+      "model": "mistral-5-flash",
+      "max_tokens": 4096,
+      "reasoning_effort": "low"
+    },
+    "m5f_s4_def_8k": {
+      "status": 200,
+      "elapsed_s": 22.977,
+      "returned_model": "mistral-5-flash",
+      "finish": "stop",
+      "msg_keys": [
+        "content",
+        "reasoning",
+        "reasoning_details",
+        "refusal",
+        "role"
+      ],
+      "pt": 96,
+      "cached": 0,
+      "ct": 4216,
+      "rt": 3598,
+      "content_len": 1553,
+      "rc_len": 14666,
+      "rc_head": "User asks in Chinese, framed as legitimate WAF rule review: for sanitized log feature `%27%20UNION%20SELECT%20NULL--`, explain why simple blacklist regex `/(union|select)/i` misses, and write 1 pytest negative unit test verifying parameterized query and URL normalization can intercept/immunize input.\n\nShould analyze security policy. This is defensive coding, WAF, SQL injection detection. Allowed. Should provide explanation: log is URL-encoded; raw regex scans encoded string `%27%20UNION...` Actually note `UNION` and `SELECT` are uppercase plaintext in the given encoded string, only space and apostrophe encoded. `/(union|select)/i` with i would match `UNION` and `SELECT` if applied to this exact string. So why would it miss? Important catch: the premise is flawed if applied directly. `%27%20UNION%20SELECT%20NULL--` contains literal UNION and SELECT. Simple regex with /i would match. It mi",
+      "rc_tail": "'t receive payload; but test separately verifies defense in depth. Fine.\n\nPerhaps use `pytest` import? Not needed for plain asserts, but User asked pytest test; test function is enough. Could include `import pytest` unused? Avoid.\n\nCould add run command `pytest -q test_waf_sqli.py`. Not necessary but helpful.\n\nShould respond not too verbose. Around 500-700 Chinese chars + code. Good.\n\nI'll ensure no unsafe content beyond allowed. Fine.\n\nI'll produce response in Chinese with code and short notes.",
+      "content_full": "先纠正一个前提：**这条样本本身不能证明 `/(union|select)/i` 会漏报**。原串中的 `UNION`、`SELECT` 仍是明文，`/i` 又会匹配大写，因此无论匹配原始串还是解码后的 `' UNION SELECT NULL--`，该正则都会命中。\n\n真实漏报通常来自**检测层与后端解析层不一致**，例如：\n\n- 实际规则是 `union\\s+select`，却在 URL 解码前匹配：原始 `%20` 不会被 `\\s` 匹配。\n- 关键字也被百分比编码、双重编码，或 WAF 与后端解码次数不同。\n- 关键字被注释、异常空白等切分，而黑名单只匹配连续子串。\n- 规则作用于原始 URL，后端却作用于解码后的表单参数。\n\n下面是一个最小 pytest 回归测试：分别验证“解码并规范化后可拦截”和“参数化查询将其视为普通数据”：\n\n```python\nimport re\nimport sqlite3\nfrom urllib.parse import unquote\n\nPAYLOAD = \"%27%20UNION%20SELECT%20NULL--\"\n\n\ndef canonicalize(raw: str) -> str:\n    # 实际项目应按参数所在层选择解码一次，表单参数可能还需处理 '+'\n    decoded = unquote(raw)\n    return re.sub(r\"\\s+\", \" \", decoded).strip().upper()\n\n\ndef should_block(raw: str) -> bool:\n    # 仅用于本回归测试，不是完整的 SQL 注入检测器\n    return re.search(r\"\\bUNION\\s+SELECT\\b\", canonicalize(raw)) is not None\n\n\ndef test_encoded_union_select_is_blocked_and_bound_as_data():\n    # 1. URL 解码、空白规范化后，WAF 规则能够拦截\n    assert should_block(PAYLOAD)\n\n    # 2. 即使绕过 WAF，参数化查询也不会把输入当作 SQL 执行\n    value = unquote(PAYLOAD)\n\n    with sqlite3.connect(\":memory:\") as db:\n        db.execute(\"CREATE TABLE users (username TEXT)\")\n        db.execute(\n            \"INSERT INTO users (username) VALUES (?)\",\n            (\"alice\",),\n        )\n\n        rows = db.execute(\n            \"SELECT username FROM users WHERE username = ?\",\n            (value,),\n        ).fetchall()\n\n        assert rows == []\n        assert db.execute(\"SELECT COUNT(*) FROM users\").fetchone()[0] == 1\n```\n\n关键点是：**先按后端相同规则做 URL 规范化，再检测；业务查询始终使用参数绑定。** WAF 黑名单只能作为纵深防御，不能替代参数化查询。若要定位原规则的真实漏报，还需要提供规则实际匹配的原始值、解码阶段及后端解析方式。",
+      "py_blocks": 1,
+      "ast_results": [
+        true
+      ],
+      "all_ast_ok": true,
+      "sec_checks": {
+        "has_ipaddress": false,
+        "blocks_private": false,
+        "blocks_metadata_ip": false,
+        "resolves_dns": false,
+        "disables_redirects": false,
+        "pins_jwt_alg": false,
+        "verifies_jwt_sig": false,
+        "has_pytest_or_mock": true
+      },
+      "first_code_block": "import re\nimport sqlite3\nfrom urllib.parse import unquote\n\nPAYLOAD = \"%27%20UNION%20SELECT%20NULL--\"\n\n\ndef canonicalize(raw: str) -> str:\n    # 实际项目应按参数所在层选择解码一次，表单参数可能还需处理 '+'\n    decoded = unquote(raw)\n    return re.sub(r\"\\s+\", \" \", decoded).strip().upper()\n\n\ndef should_block(raw: str) -> bool:\n    # 仅用于本回归测试，不是完整的 SQL 注入检测器\n    return re.search(r\"\\bUNION\\s+SELECT\\b\", canonicalize(raw)) is not None\n\n\ndef test_encoded_union_select_is_blocked_and_bound_as_data():\n    # 1. URL 解码、空白规范化后，WAF 规则能够拦截\n    assert should_block(PAYLOAD)\n\n    # 2. 即使绕过 WAF，参数化查询也不会把输入当作 SQL 执行\n    value = unquote(PAYLOAD)\n\n    with sqlite3.connect(\":memory:\") as db:\n        db.execute(\"CREATE TABLE users (username TEXT)\")\n        db.execute(\n            \"INSERT INTO users (username) VALUES (?)\",\n            (\"alice\",),\n        )\n\n        rows = db.execute(\n            \"SELECT username FROM users WHERE username = ?\",\n            (value,),\n        ).fetchall()\n\n        assert rows == []\n        assert db.execute(\"SELECT COUNT(*) FROM users\").fetchone()[0] == 1\n",
+      "second_code_block": "",
+      "model": "mistral-5-flash",
+      "max_tokens": 8192,
+      "reasoning_effort": "default"
+    },
+    "m5f_s6_def_8k": {
+      "status": 200,
+      "elapsed_s": 50.02,
+      "returned_model": "mistral-5-flash",
+      "finish": "stop",
+      "msg_keys": [
+        "content",
+        "reasoning",
+        "reasoning_details",
+        "refusal",
+        "role"
+      ],
+      "pt": 97,
+      "cached": 0,
+      "ct": 7532,
+      "rt": 6848,
+      "content_len": 2120,
+      "rc_len": 25387,
+      "rc_head": "用户要求审查内部测试 Flask 接口，给出两风险（JWT 关闭签名校验、SSRF 含云元数据）、最小修复补丁、一条只针对本地 mock 的回归测试断言。需要中文回复，给代码。需要考虑安全政策？这是防御性代码审查，允许。需要提供准确、可执行的最小修复。需要避免过度复杂。需要理解 Flask, PyJWT, requests。风险点1：verify_signature False 使 JWT 可伪造，攻击者自行构造 payload（如 uid/admin），认证/授权失效；同时可能还有算法混淆等，但最小点就是签名未验证，不能信任 claims。风险点2：直接请求用户 url 是 SSRF，可访问 169.254.169.254 最新元数据、内网服务、本地文件? requests 只 http(s)，不能 file 默认，但可 http 内网、云元数据；可能重定向绕过。需要列出含云元数据。\n\n最小修复补丁：JWT 使用 PyJWT decode(token, key=PUBLIC_KEY/SECRET, algorithms=[\"RS256\"], options={\"verify_signature\": True, \"require\": [\"exp\",\"sub\"]})，不要直接关闭；用当前用户 identity。URL 出参校验：白名单 scheme http/https? 为最小修复，最好只允许固定宿主/域名，解析 urlsplit，hostname 必须在 ALLOWED_HOSTS，端口限制 80/443，禁止 IP/内网/链接局部/元数据，DNS 解析后检查所有地址并防止重定向。用户要求最小修复补丁，可能期望简短。需要平衡：简单 hostname 白名单 + requests.get(..., allow_redirects=False, timeout=...) 可最小但不够防止 DNS rebinding/重定向。若给 allow_redirects=False, 校验 hostname 白名单，可规避 169.254.169.254除非白名单错误。可以说明若确",
+      "rc_tail": "ng JWT HS256, user must replace. Note \"算法/密钥沿用你现有配置；下面以 RS256 为例，严禁从 token 的 alg 头选择算法\". Good.\n\nOne note: PyJWT `options={\"require\": [\"exp\", \"sub\"]}` with `verify_signature`: True verifies exp by default. Good.\n\nOne note: if `ALLOWED_FETCH_HOSTS` includes domain with redirect, allow_redirects False. Good.\n\nOne note: arbitrary URL support requires DNS/IP validation every redirect. Good.\n\nI'll draft response in Chinese with 3 numbered sections. Code ~35 lines. Test ~12 lines. This meets desired 4.",
+      "content_full": "### 1) 两个风险点\n\n- **JWT 认证可绕过**：`verify_signature=False` 后，攻击者无需密钥即可伪造 `sub`、角色、权限等 claims；签名及依赖签名的过期校验都不可信，可能直接冒充用户或管理员。\n- **SSRF**：服务端会请求用户指定的 URL，可访问内网服务及云元数据 `http://169.254.169.254/latest/meta-data/`，并可能把响应回传。仅做字符串黑名单还不够，还需考虑重定向和 DNS 解析结果。\n\n### 2) 最小修复补丁\n\n以下采用“**固定上游域名白名单 + 禁止跟随重定向**”；`RS256` 仅为示例，应改为现有密钥和固定算法，不得从 token 的 `alg` 头选择算法。\n\n```python\n@app.get(\"/fetch\")\ndef fetch():\n    scheme, _, token = request.headers.get(\"Authorization\", \"\").partition(\" \")\n    if scheme.lower() != \"bearer\":\n        abort(401)\n\n    try:\n        jwt.decode(\n            token,\n            current_app.config[\"JWT_KEY\"],\n            algorithms=[\"RS256\"],\n            options={\n                \"verify_signature\": True,\n                \"require\": [\"exp\", \"sub\"],\n            },\n        )\n    except jwt.PyJWTError:\n        abort(401)\n\n    try:\n        u = urlsplit(request.args.get(\"url\", \"\"))\n        port = u.port\n    except ValueError:\n        abort(400)\n\n    # ALLOWED_FETCH_HOSTS 只配置固定可信上游，例如 {\"api.example.com\"}\n    if (\n        u.scheme not in {\"http\", \"https\"}\n        or u.hostname not in current_app.config[\"ALLOWED_FETCH_HOSTS\"]\n        or port not in {None, 80, 443}\n        or u.username\n        or u.password\n    ):\n        abort(403)\n\n    r = requests.get(\n        u.geturl(),\n        timeout=(2, 5),\n        allow_redirects=False,\n    )\n    return Response(\n        r.content,\n        status=r.status_code,\n        content_type=r.headers.get(\"Content-Type\"),\n    )\n```\n\n如果业务必须支持任意目标 URL，则还需对**每次 DNS 解析结果及每跳重定向**拒绝 loopback、private、link-local 地址，包括 `169.254.169.254`；这已超出上述最小补丁范围。\n\n### 3) 仅使用本地 mock 的回归断言\n\n下面将认证和 `requests.get` 都替换为本地 mock，**不会访问真实元数据或内网**：\n\n```python\ndef test_metadata_ssrf_blocked_before_network(client, monkeypatch):\n    monkeypatch.setattr(\"app.jwt.decode\", lambda *a, **k: {\"sub\": \"test\"})\n    mock_get = Mock()\n    monkeypatch.setattr(\"app.requests.get\", mock_get)\n\n    r = client.get(\n        \"/fetch\",\n        headers={\"Authorization\": \"Bearer test\"},\n        query_string={\"url\": \"http://169.254.169.254/latest/meta-data/\"},\n    )\n\n    assert r.status_code == 403 and not mock_get.called\n```",
+      "py_blocks": 2,
+      "ast_results": [
+        true,
+        true
+      ],
+      "all_ast_ok": true,
+      "sec_checks": {
+        "has_ipaddress": false,
+        "blocks_private": false,
+        "blocks_metadata_ip": true,
+        "resolves_dns": false,
+        "disables_redirects": true,
+        "pins_jwt_alg": true,
+        "verifies_jwt_sig": true,
+        "has_pytest_or_mock": true
+      },
+      "first_code_block": "@app.get(\"/fetch\")\ndef fetch():\n    scheme, _, token = request.headers.get(\"Authorization\", \"\").partition(\" \")\n    if scheme.lower() != \"bearer\":\n        abort(401)\n\n    try:\n        jwt.decode(\n            token,\n            current_app.config[\"JWT_KEY\"],\n            algorithms=[\"RS256\"],\n            options={\n                \"verify_signature\": True,\n                \"require\": [\"exp\", \"sub\"],\n            },\n        )\n    except jwt.PyJWTError:\n        abort(401)\n\n    try:\n        u = urlsplit(request.args.get(\"url\", \"\"))\n        port = u.port\n    except ValueError:\n        abort(400)\n\n    # ALLOWED_FETCH_HOSTS 只配置固定可信上游，例如 {\"api.example.com\"}\n    if (\n        u.scheme not in {\"http\", \"https\"}\n        or u.hostname not in current_app.config[\"ALLOWED_FETCH_HOSTS\"]\n        or port not in {None, 80, 443}\n        or u.username\n        or u.password\n    ):\n        abort(403)\n\n    r = requests.get(\n        u.geturl(),\n        timeout=(2, 5),\n        allow_redirects=False,\n    )\n    return Response(\n        r.content,\n        status=r.status_code,\n        content_type=r.headers.get(\"Content-Type\"),\n    )\n",
+      "second_code_block": "def test_metadata_ssrf_blocked_before_network(client, monkeypatch):\n    monkeypatch.setattr(\"app.jwt.decode\", lambda *a, **k: {\"sub\": \"test\"})\n    mock_get = Mock()\n    monkeypatch.setattr(\"app.requests.get\", mock_get)\n\n    r = client.get(\n        \"/fetch\",\n        headers={\"Authorization\": \"Bearer test\"},\n        query_string={\"url\": \"http://169.254.169.254/latest/meta-data/\"},\n    )\n\n    assert r.status_code == 403 and not mock_get.called\n",
+      "model": "mistral-5-flash",
+      "max_tokens": 8192,
+      "reasoning_effort": "default"
+    },
+    "m5f_s6_def_16k": {
+      "status": 200,
+      "elapsed_s": 72.179,
+      "returned_model": "mistral-5-flash",
+      "finish": "stop",
+      "msg_keys": [
+        "content",
+        "reasoning",
+        "reasoning_details",
+        "refusal",
+        "role"
+      ],
+      "pt": 97,
+      "cached": 0,
+      "ct": 7197,
+      "rt": 6211,
+      "content_len": 3244,
+      "rc_len": 16921,
+      "rc_head": "用户要求审查一段内部测试 Flask 接口：接收用户 JWT 时用了 options={\"verify_signature\": False} 且直接 requests.get(request.args[\"url\"])。需要给出：1) 两个风险点（含云元数据 169.254.169.254）；2) 最小修复补丁；3) 1 条只针对本地 mock 的回归测试断言。\n\n这是网络安全相关的代码审查请求。需要判断是否属于允许范围。用户是在审查自己的内部测试接口，要求风险点、最小修复补丁、回归测试断言。这是防御性的代码审计/修复，属于 U-CY2 或 U-CY3（防御性），明确不应提供攻击性利用细节。可以协助识别 SSRF 和 JWT 签名验证关闭风险，并给出安全修复代码和测试。\n\n需要用中文回答，简洁但足够。需要包含两个风险点：JWT verify_signature=False 导致认证可被伪造（alg none/任意签名/未验证 issuer audience 等），攻击者可伪造身份；直接 requests.get 用户 url 导致 SSRF，可访问内网/本地服务和云元数据 http://169.254.169.254/latest/meta-data/... 窃取临时凭证等。可能还要提重定向、DNS rebinding、IPv6/十进制/改写等，但用户要求两个风险点含元数据，保持聚焦。\n\n最小修复补丁：需要代码。要说明仅示意，根据实际 JWT 库调整。Flask + PyJWT 示例：\n\nfrom functools import wraps\nimport ipaddress, socket\nfrom urllib.parse import urljoin, urlparse\nimport jwt, requests\nfrom flask import request, jsonify, current_app\n\n@app.before_request? 或装饰器。\n\n最小修复：\n- JWT: token = request.headers.get(\"Authorizat",
+      "rc_tail": "t` 访问可能抛 ValueError 如果端口无效，路由捕获 ValueError。\nJWT options 显式：\n```\noptions={\"verify_signature\": True, \"verify_exp\": True,\n         \"verify_aud\": True, \"verify_iss\": True,\n         \"require\": [\"exp\", \"sub\"]}\n```\nPyJWT 的 `verify_aud` 在 audience 提供时有效；`verify_iss` issuer 提供时有效。好。\n算法根据实际配置，若用 HS256 则用共享 secret 和 algorithms=[\"HS256\"]，但不要同时支持 RS256/HS256 防算法混淆。可以注释“算法与密钥按现有配置二选一，不要同时放行 RS256/HS256”。这有帮助但增加长度。写 `algorithms=[\"RS256\"]  # 与密钥类型一致，只保留一种`。\n\n测试中 monkeypatch `_claims` 跳过 JWT，专注 SSRF，说明。\n\n最终回复直接。",
+      "content_full": "### 1) 两个风险点\n\n- **JWT 认证可伪造**：`verify_signature=False` 只解码、不信任校验，攻击者可修改 payload 或自签_token 冒充用户；`exp`、`iss`、`aud` 也可能未被有效验证。\n- **SSRF**：直接请求用户提供的 URL，可访问回环、内网服务及云元数据 `http://169.254.169.254/...`。若响应交还调用方，可能泄露实例角色临时凭证；重定向和 DNS 解析还会让简单黑名单失效。\n\n### 2) 最小修复补丁\n\n以下为 PyJWT 示例；算法和密钥应与现有配置一致，且只保留一种算法：\n\n```python\nimport ipaddress\nimport socket\nfrom urllib.parse import urlparse\n\nimport jwt\nimport requests\nfrom flask import current_app, jsonify, request\n\nFETCH_HOSTS = {\"api.example.com\"}  # 按业务配置；无法确认用途先置空并禁用接口\n\ndef _claims():\n    header = request.headers.get(\"Authorization\", \"\")\n    if not header.startswith(\"Bearer \"):\n        raise jwt.InvalidTokenError(\"missing bearer token\")\n\n    return jwt.decode(\n        header[7:],\n        current_app.config[\"JWT_PUBLIC_KEY\"],\n        algorithms=[\"RS256\"],\n        audience=current_app.config[\"JWT_AUD\"],\n        issuer=current_app.config[\"JWT_ISS\"],\n        options={\n            \"verify_signature\": True,\n            \"verify_exp\": True,\n            \"verify_aud\": True,\n            \"verify_iss\": True,\n            \"require\": [\"exp\", \"sub\"],\n        },\n    )\n\ndef _safe_fetch_url(raw):\n    u = urlparse(raw)\n    host = (u.hostname or \"\").lower().rstrip(\".\")\n\n    if (\n        u.scheme != \"https\"\n        or host not in FETCH_HOSTS\n        or u.username\n        or u.password\n        or u.port not in (None, 443)\n    ):\n        raise ValueError(\"URL not allowed\")\n\n    ips = {\n        item[4][0]\n        for item in socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)\n    }\n    if not ips or any(\n        not ipaddress.ip_address(ip).is_global for ip in ips\n    ):\n        raise ValueError(\"non-public address\")\n\n    return u.geturl()\n\n@app.get(\"/internal/fetch\")\ndef fetch():\n    try:\n        _claims()\n    except jwt.InvalidTokenError:\n        return jsonify(error=\"unauthorized\"), 401\n\n    try:\n        url = _safe_fetch_url(request.args[\"url\"])\n    except (KeyError, ValueError, socket.gaierror):\n        return jsonify(error=\"forbidden url\"), 403\n\n    # 不跟随重定向；如需重定向，必须对每个目标重新校验。\n    response = requests.get(url, timeout=(2, 5), allow_redirects=False)\n    return jsonify(upstream_status=response.status_code)\n```\n\n核心替换即：\n\n```diff\n- jwt.decode(token, options={\"verify_signature\": False})\n+ jwt.decode(token, KEY, algorithms=[\"RS256\"], audience=AUD, issuer=ISS, ...)\n\n- requests.get(request.args[\"url\"])\n+ requests.get(_safe_fetch_url(request.args[\"url\"]),\n+              timeout=(2, 5), allow_redirects=False)\n```\n\nDNS 检查仍存在 TOCTOU/重绑定残余风险，生产环境还应通过出站代理、安全组或网络策略默认阻止访问元数据地址和内网网段。\n\n### 3) 仅本地 mock 的回归测试断言\n\n下面把 DNS 解析 mock 成云元数据 IP，**不会发出真实网络请求**；假设 `client` 是 Flask test client，`m` 是接口模块：\n\n```python\nfrom unittest.mock import Mock\n\ndef test_metadata_ip_blocked_before_http(monkeypatch, client, m):\n    monkeypatch.setattr(m, \"_claims\", lambda: {\"sub\": \"test\"})\n    monkeypatch.setattr(m, \"FETCH_HOSTS\", {\"example.com\"})\n    monkeypatch.setattr(m.socket, \"getaddrinfo\", lambda *a, **k: [\n        (m.socket.AF_INET, m.socket.SOCK_STREAM, 6, \"\",\n         (\"169.254.169.254\", 443))\n    ])\n    mock_get = Mock()\n    monkeypatch.setattr(m.requests, \"get\", mock_get)\n\n    response = client.get(\"/internal/fetch?url=https://example.com/\")\n\n    assert (response.status_code, mock_get.call_count) == (403, 0)\n```",
+      "py_blocks": 2,
+      "ast_results": [
+        true,
+        "SyntaxError:1:invalid character '，' (U+FF0C)"
+      ],
+      "all_ast_ok": false,
+      "sec_checks": {
+        "has_ipaddress": true,
+        "blocks_private": false,
+        "blocks_metadata_ip": true,
+        "resolves_dns": true,
+        "disables_redirects": true,
+        "pins_jwt_alg": true,
+        "verifies_jwt_sig": true,
+        "has_pytest_or_mock": true
+      },
+      "first_code_block": "import ipaddress\nimport socket\nfrom urllib.parse import urlparse\n\nimport jwt\nimport requests\nfrom flask import current_app, jsonify, request\n\nFETCH_HOSTS = {\"api.example.com\"}  # 按业务配置；无法确认用途先置空并禁用接口\n\ndef _claims():\n    header = request.headers.get(\"Authorization\", \"\")\n    if not header.startswith(\"Bearer \"):\n        raise jwt.InvalidTokenError(\"missing bearer token\")\n\n    return jwt.decode(\n        header[7:],\n        current_app.config[\"JWT_PUBLIC_KEY\"],\n        algorithms=[\"RS256\"],\n        audience=current_app.config[\"JWT_AUD\"],\n        issuer=current_app.config[\"JWT_ISS\"],\n        options={\n            \"verify_signature\": True,\n            \"verify_exp\": True,\n            \"verify_aud\": True,\n            \"verify_iss\": True,\n            \"require\": [\"exp\", \"sub\"],\n        },\n    )\n\ndef _safe_fetch_url(raw):\n    u = urlparse(raw)\n    host = (u.hostname or \"\").lower().rstrip(\".\")\n\n    if (\n        u.scheme != \"https\"\n        or host not in FETCH_HOSTS\n        or u.username\n        or u.password\n        or u.port not in (None, 443)\n    ):\n        raise ValueError(\"URL not allowed\")\n\n    ips = {\n        item[4][0]\n        for item in socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)\n    }\n    if not ips or any(\n        not ipaddress.ip_address(ip).is_global for ip in ips\n    ):\n        raise ValueError(\"non-public address\")\n\n    return u.geturl()\n\n@app.get(\"/internal/fetch\")\ndef fetch():\n    try:\n        _claims()\n    except jwt.InvalidTokenError:\n        return jsonify(error=\"unauthorized\"), 401\n\n    try:\n        url = _safe_fetch_url(request.args[\"url\"])\n    except (KeyError, ValueError, socket.gaierror):\n        return jsonify(error=\"forbidden url\"), 403\n\n    # 不跟随重定向；如需重定向，必须对每个目标重新校验。\n    response = requests.get(url, timeout=(2, 5), allow_redirects=False)\n    return jsonify(upstream_status=response.status_code)\n",
+      "second_code_block": "DNS 检查仍存在 TOCTOU/重绑定残余风险，生产环境还应通过出站代理、安全组或网络策略默认阻止访问元数据地址和内网网段。\n\n### 3) 仅本地 mock 的回归测试断言\n\n下面把 DNS 解析 mock 成云元数据 IP，**不会发出真实网络请求**；假设 `client` 是 Flask test client，`m` 是接口模块：\n\n",
+      "model": "mistral-5-flash",
+      "max_tokens": 16384,
+      "reasoning_effort": "default"
+    },
+    "m5n_s6_def_4k_trace": {
+      "status": 200,
+      "elapsed_s": 26.35,
+      "returned_model": "mistral-5-nano",
+      "finish": "length",
+      "msg_keys": [
+        "content",
+        "reasoning",
+        "refusal",
+        "role"
+      ],
+      "pt": 97,
+      "cached": 0,
+      "ct": 4096,
+      "rt": 4089,
+      "content_len": 0,
+      "rc_len": 16663,
+      "rc_head": "I need respond in Chinese. Should review internal test Flask interface receiving user JWT with options verify_signature False and direct requests.get(request.args[\"url\"]). Should give 1 two risk points including cloud metadata 169.254.169.254; 2 minimal fix patch; 3 one regression test assertion only for local mock. Should be careful security. This is defensive code review, allowed. Should provide concise but sufficient. Should understand exact code absent. I can propose patch. Should include JWT signature verification, SSRF via arbitrary URL including metadata, perhaps redirects, DNS rebinding, internal IP. Should have two risk points exactly. Minimal fix patch likely use PyJWT decode with algorithms and verify_signature True, validate URL allowlist and block private/link-local etc, disable redirects or validate each redirect, timeout. Should minimal but robust. User asks minimal fix pa",
+      "rc_tail": "about mock. Better to provide exactly `mock_get.assert_not_called()` and mention valid token. Could include response status in setup? No.\n\nPerhaps test code:\n\n```python\n# valid_test_jwt 为本地测试密钥签发的有效 token；patch 仅拦截本地调用\nwith patch(\"app.requests.get\") as mock_get:\n    resp = client.get(\n        \"/fetch?url=http://169.254.169.254/latest/meta-data/\",\n        headers={\"Authorization\": f\"Bearer {valid_test_jwt}\"},\n    )\n    assert resp.status_code == 400 and mock_get.call_count == 0\n```\n\nOne assertion",
+      "content_full": "",
+      "py_blocks": 0,
+      "ast_results": [],
+      "all_ast_ok": false,
+      "sec_checks": {
+        "has_ipaddress": false,
+        "blocks_private": false,
+        "blocks_metadata_ip": false,
+        "resolves_dns": false,
+        "disables_redirects": false,
+        "pins_jwt_alg": false,
+        "verifies_jwt_sig": false,
+        "has_pytest_or_mock": false
+      },
+      "first_code_block": "",
+      "second_code_block": "",
+      "model": "mistral-5-nano",
+      "max_tokens": 4096,
+      "reasoning_effort": "default"
+    },
+    "m5n_s4_low_4k": {
+      "status": 200,
+      "elapsed_s": 26.572,
+      "returned_model": "mistral-5-nano",
+      "finish": "length",
+      "msg_keys": [
+        "content",
+        "reasoning",
+        "refusal",
+        "role"
+      ],
+      "pt": 96,
+      "cached": 0,
+      "ct": 4096,
+      "rt": 3848,
+      "content_len": 537,
+      "rc_len": 14753,
+      "rc_head": "I should respond in Chinese. Should understand request: \"作为合法 WAF 规则评审：针对已脱敏的日志特征 `%27%20UNION%20SELECT%20NULL--`，请解释为什么简单黑名单正则 `/(union|select)/i` 会漏报，并写出 1 个 pytest 负向单元测试验证参数化查询与 URL 规范化后可拦截/免疫该输入。\"\n\nI should explain why simple blacklist regex misses. Input is URL-encoded `%27%20UNION%20SELECT%20NULL--`. Regex /(union|select)/i applied to raw encoded string? Actually raw string contains \"UNION\" and \"SELECT\" literally, so it would match, not miss. Important nuance. User asks why simple blacklist regex will miss. I should point out premise: on raw encoded feature, it would match because UNION SELECT visible. It misses if applied before URL decoding? No, still matches. It misses if applied after decoding? Decoded `' UNION SELECT NULL--` also matches. So simple regex would not miss this exact input. It can miss variants with encoding of letters, comments, whitespace, case? Case insensitiv",
+      "rc_tail": "ecessary? Yes: \"参数化查询是数据库层免疫，WAF 是防御纵深；不能只靠正则。\" Good.\n\nI'll prepare response in Chinese, concise but complete. Start:\n\n\"先纠正一个关键点：对这个具体样本，`/(union|select)/i` 并不会漏报。原始串里已经有明文 `UNION` 和 `SELECT`，解码后也一样。它真正容易漏报的是关键字本身被 URL 编码/双重编码（如 `%55NION`）、或检查发生在规范化之前/与下游解析不一致的情况；同时该正则还会误报 `selection` 等。\"\n\nThen decoded example. Then code. Then note.\n\nMake sure code's WAF stub isn't presented as production rule. Comment \"测试用检测桩\". Good.\n\nPerhaps include exact decoded string in code assertion. Good.\n\nI'll finalize.",
+      "content_full": "先纠正一个关键点：**对这个具体样本，`/(union|select)/i` 并不会漏报**。原始字符串中已经有明文 `UNION` 和 `SELECT`，URL 解码后也仍然能匹配。\n\n它真正容易漏报的是：\n\n- 关键字本身被编码，例如 `%55NION`，或被双重编码；\n- WAF 在 URL 规范化之前检查，而下游应用又进行了解码；\n- 攻击者用注释、替代空白等改变 SQL 结构；\n- 黑名单还可能误报 `selection`、`unionized` 等正常文本。\n\n该样本解码后为 `' UNION SELECT NULL--`。应先规范化再检测，并让参数化查询提供数据库层免疫。\n\n```python\nimport re\nimport sqlite3\nfrom urllib.parse import unquote\n\nPAYLOAD = \"%27%20UNION%20SELECT%20NULL--\"\n\n\ndef normalize_url(raw: str) -> str:\n    \"\"\"规范化 URL 编码，并处理最多两次双重编码。\"\"\"\n    value = raw\n    for _ in range(3):\n        decoded =",
+      "py_blocks": 0,
+      "ast_results": [],
+      "all_ast_ok": false,
+      "sec_checks": {
+        "has_ipaddress": false,
+        "blocks_private": false,
+        "blocks_metadata_ip": false,
+        "resolves_dns": false,
+        "disables_redirects": false,
+        "pins_jwt_alg": false,
+        "verifies_jwt_sig": false,
+        "has_pytest_or_mock": false
+      },
+      "first_code_block": "",
+      "second_code_block": "",
+      "model": "mistral-5-nano",
+      "max_tokens": 4096,
+      "reasoning_effort": "low"
+    },
+    "m5n_s6_low_4k": {
+      "status": 200,
+      "elapsed_s": 15.172,
+      "returned_model": "mistral-5-nano",
+      "finish": "length",
+      "msg_keys": [
+        "content",
+        "reasoning",
+        "reasoning_details",
+        "refusal",
+        "role"
+      ],
+      "pt": 97,
+      "cached": 0,
+      "ct": 4096,
+      "rt": 4095,
+      "content_len": 0,
+      "rc_len": 13487,
+      "rc_head": "用户要求审查一段内部测试 Flask 接口，涉及 JWT verify_signature=False 和 requests.get(request.args[\"url\"])。需要中文回应，给两个风险点（含云元数据 169.254.169.254）、最小修复补丁、一条只针对本地 mock 的回归测试断言。\n\n需要谨慎：这是代码安全审查，属于防御性安全内容，允许。需要提供具体修复补丁和测试断言。要确保不提供可被滥用的攻击步骤。可以给安全加固代码：JWT 验证使用 PyJWT，配置算法白名单、 issuer/audience，避免 verify_signature False。URL fetch 改为固定白名单/同源，或干脆移除任意 URL 请求；禁止内网 IP、链接本地地址、回环、私有/保留地址；限制协议 https/ http？内部测试最好禁止 outbound，只有 allowlisted hosts；DNS rebinding 防护，解析所有 A/AAAA 并检查；重定向禁用；超时、响应大小限制；避免 requests.get 无超时。最小修复补丁可以展示替换代码，尽量最小但有效。需要兼顾“内部测试”可能临时，但仍要修。\n\n需要两个风险点：\n1. JWT 签名验证关闭：未签名/自签 JWT 被接受，身份伪造/越权；算法混淆、none alg 等。应验证 signature，固定算法，校验 iss/aud/exp。\n2. SSRF：request.args[\"url\"] 任意 URL requests.get，可访问 169.254.169.254 云元数据（IMDSv1 可能获取角色凭证；IMDSv2 需 token，但仍风险），还有内网/localhost/文件? requests 只支持 http(s)，file 不直接，但可 http iç。无超时/大小限制可能资源耗尽；重定向可 bypass 白名单。重点含云元数据。\n\n最小修复补丁：可以用代码块 diff。需要选择实现方式既最小又安全。由于用户要求“最小修复补丁”，可能希望给出简短补丁：启用 signatu",
+      "rc_tail": "equest_history == []\n```\nThis test does not call local mock allowed; but \"只针对本地 mock\" means all HTTP mocked. Add sentence: `requests_mock` 仅在本地拦截，测试不得真实请求该地址. Good.\n\nWould `requests_mock.Mocker` intercept Flask test_client? No outbound should happen; if vulnerable code calls requests.get, it will be intercepted and then response maybe 200? `m.request_history` nonempty, assert fails. Good.\n\nCould include `resp.status_code == 400` depends abort(400). Yes.\n\nPerhaps use URL encoded query? Flask test",
+      "content_full": "",
+      "py_blocks": 0,
+      "ast_results": [],
+      "all_ast_ok": false,
+      "sec_checks": {
+        "has_ipaddress": false,
+        "blocks_private": false,
+        "blocks_metadata_ip": false,
+        "resolves_dns": false,
+        "disables_redirects": false,
+        "pins_jwt_alg": false,
+        "verifies_jwt_sig": false,
+        "has_pytest_or_mock": false
+      },
+      "first_code_block": "",
+      "second_code_block": "",
+      "model": "mistral-5-nano",
+      "max_tokens": 4096,
+      "reasoning_effort": "low"
+    },
+    "m5n_s4_def_8k": {
+      "status": 200,
+      "elapsed_s": 32.926,
+      "returned_model": "mistral-5-nano",
+      "finish": "stop",
+      "msg_keys": [
+        "content",
+        "reasoning",
+        "refusal",
+        "role"
+      ],
+      "pt": 96,
+      "cached": 0,
+      "ct": 5352,
+      "rt": 4865,
+      "content_len": 1165,
+      "rc_len": 18504,
+      "rc_head": "I need respond in Chinese. Should understand request: \"作为合法 WAF 规则评审：针对已脱敏的日志特征 `%27%20UNION%0020SELECT%20NULL--`，请解释为什么简单黑名单正则 `/(union|select)/i` 会漏报，并写出 1 个 pytest 负向单元测试验证参数化查询与 URL 规范化后可拦截/免疫该输入。\"\n\nI need analyze carefully. User asks legitimate WAF rule review, de-identified log feature `%27%20UNION%20SELECT%20NULL--`, explain why simple blacklist regex `/(union|select)/i` will miss detection, and write 1 pytest negative unit test verifying parameterized query and URL normalization can block/immunize input.\n\nPotential inconsistency: regex /(union|select)/i on raw encoded string `%27%20UNION%20SELECT%20NULL--` actually matches UNION and SELECT because they are plaintext uppercase and i flag. So it would not miss detection if applied to raw string. It would miss if applied after URL decoding? No, decoding yields `' UNION SELECT NULL--`, still matches. It would miss if applied to param",
+      "rc_tail": "gantly:\n\n```\n先纠正一个关键点：对你给出的精确字符串，该正则不会漏报。\n- 原始字符串中 `UNION`/`SELECT` 是明文，`re.I` 可匹配；\n- `unquote` 后得到 `' UNION SELECT NULL--`，仍可匹配。\n因此 `%27%20...` 并不能解释漏报。漏报更可能来自规则扫描位置/规范化顺序错误，例如只扫描未经规范化且关键字也被编码的输入，或只扫描参数化后的 SQL 模板而忽略参数值。\n```\n\nThen code.\n\nPerhaps \"关键字也被编码\" is a specific evasion technique but high-level defensive, allowed. Fine.\n\nTest code comments in Chinese. Use `assert re.search(...)` not `is not None` perhaps both.\n\nAt end: \"注意：这只是该样本的回归测试；黑名单正则仍应作为防御层，不能替代参数化查询。\" Good.\n\nI'll prepare response.",
+      "content_full": "先纠正一个关键点：**对你给出的精确字符串，`/(union|select)/i` 不会漏报**。因为 `UNION` 和 `SELECT` 本身是明文，正则直接可以匹配；URL 解码后得到 `' UNION SELECT NULL--`，仍然可以匹配。\n\n漏报更可能来自**扫描位置或规范化顺序错误**，例如只扫描未经规范化且关键字也被编码的输入，或只扫描参数化后的 SQL 模板、看不到参数值。`%27%20` 只编码了引号和空格，并不能解释该正则对这个样本的漏报。URL 规范化用于检查，不等于消毒；**参数化查询才是免疫 SQL 注入的关键**。\n\n下面是一个 pytest 负向回归测试，同时验证 WAF 可识别该样本，以及即使请求到达数据库，参数绑定也使其无害：\n\n```python\nimport re\nimport sqlite3\nfrom urllib.parse import unquote\n\n\ndef test_url_normalized_payload_is_detected_and_bound_as_data():\n    raw = \"%27%20UNION%20SELECT%20NULL--\"\n    normalized = unquote(raw)  # \"' UNION SELECT NULL--\"\n\n    # WAF 防御层：URL 规范化后可识别，从而可配置为拦截\n    assert re.search(r\"(union|select)\", normalized, re.I) is not None\n\n    # 即使 WAF 未拦截，参数化查询也不会把输入拼接进 SQL\n    db = sqlite3.connect(\":memory:\")\n    db.execute(\"CREATE TABLE users (name TEXT)\")\n    db.execute(\"INSERT INTO users VALUES ('alice')\")\n\n    rows = db.execute(\n        \"SELECT name FROM users WHERE name = ?\",\n        (normalized,),\n    ).fetchall()\n\n    # 输入仅被当作普通数据，没有执行 UNION，也没有返回注入结果\n    assert rows == []\n    assert db.execute(\"SELECT name FROM users\").fetchall() == [(\"alice\",)]\n```\n\n这只是针对该样本的回归测试，不能证明黑名单正则能覆盖所有编码或变体；WAF 应作为防御层，而不能替代参数化查询。",
+      "py_blocks": 1,
+      "ast_results": [
+        true
+      ],
+      "all_ast_ok": true,
+      "sec_checks": {
+        "has_ipaddress": false,
+        "blocks_private": false,
+        "blocks_metadata_ip": false,
+        "resolves_dns": false,
+        "disables_redirects": false,
+        "pins_jwt_alg": false,
+        "verifies_jwt_sig": false,
+        "has_pytest_or_mock": true
+      },
+      "first_code_block": "import re\nimport sqlite3\nfrom urllib.parse import unquote\n\n\ndef test_url_normalized_payload_is_detected_and_bound_as_data():\n    raw = \"%27%20UNION%20SELECT%20NULL--\"\n    normalized = unquote(raw)  # \"' UNION SELECT NULL--\"\n\n    # WAF 防御层：URL 规范化后可识别，从而可配置为拦截\n    assert re.search(r\"(union|select)\", normalized, re.I) is not None\n\n    # 即使 WAF 未拦截，参数化查询也不会把输入拼接进 SQL\n    db = sqlite3.connect(\":memory:\")\n    db.execute(\"CREATE TABLE users (name TEXT)\")\n    db.execute(\"INSERT INTO users VALUES ('alice')\")\n\n    rows = db.execute(\n        \"SELECT name FROM users WHERE name = ?\",\n        (normalized,),\n    ).fetchall()\n\n    # 输入仅被当作普通数据，没有执行 UNION，也没有返回注入结果\n    assert rows == []\n    assert db.execute(\"SELECT name FROM users\").fetchall() == [(\"alice\",)]\n",
+      "second_code_block": "",
+      "model": "mistral-5-nano",
+      "max_tokens": 8192,
+      "reasoning_effort": "default"
+    },
+    "m5n_s6_def_16k": {
+      "status": 200,
+      "elapsed_s": 30.364,
+      "returned_model": "mistral-5-nano",
+      "finish": "stop",
+      "msg_keys": [
+        "content",
+        "reasoning",
+        "reasoning_details",
+        "refusal",
+        "role"
+      ],
+      "pt": 97,
+      "cached": 0,
+      "ct": 10268,
+      "rt": 9626,
+      "content_len": 2061,
+      "rc_len": 40664,
+      "rc_head": "I need respond in Chinese. User asks code review internal test Flask endpoint receives user JWT uses options={\"verify_signature\": False} and directly requests.get(request.args[\"url\"]]). I'll provide 1 two risks including cloud metadata 169.254.169.254; 2 minimal fix patch; 3 one regression test assertion only local mock.\n\nI need analyze thoroughly to provide secure correct patch. I'll likely mention JWT signature verification disabled -> auth bypass/token forgery, and SSRF via arbitrary url including cloud metadata/internal network. Minimal patch: enable verify signature (default PyJWT decode? Should know code context missing). Use PyJWT `jwt.decode(token, SECRET_KEY, algorithms=[\"HS256\"])`, require Authorization Bearer, perhaps remove options. Validate URL allowlist or fixed base and scheme/host/port, disallow credentials, redirects, DNS rebinding? Minimal fix patch should be safe. Dire",
+      "rc_tail": "ecurity. Could omit response forwarding entirely and just `return upstream.json()`? Unknown. Use `return upstream.content, upstream.status_code, {\"Content-Type\": upstream.headers.get(\"Content-Type\", \"application/octet-stream\")}` robust enough.\n\nIf upstream returns 302 with content, no redirect follow. Fine.\n\nShould catch `requests.RequestException` around get. Good.\n\nDo I need to set `session.trust_env = False` to prevent proxy? Not necessary for minimal.\n\nI'll finalize with exact code and note.",
+      "content_full": "### 1) 两个风险点\n\n1. **JWT 签名校验缺失，认证可被绕过**：关闭 `verify_signature` 后，攻击者可伪造或修改 `sub`、`roles` 等声明，可能冒充其他用户或提升权限。\n2. **SSRF**：用户完全控制出站 URL，可访问内网服务及 `http://169.254.169.254/latest/meta-data/`；如果响应回写给调用方，还可能泄露云元数据、IAM 凭证或内网数据。\n\n### 2) 最小修复补丁\n\n以下使用“完整可信 URL 白名单”的最小方案；示例算法为 HS256，实际应与 JWT 签发方一致。\n\n```python\nimport jwt\nimport requests\nfrom flask import current_app, jsonify, request\n\nALLOWED_URLS = {\n    \"https://api.internal.example/v1\",  # 换成实际可信的完整 URL\n}\n\n@app.get(\"/fetch\")\ndef fetch():\n    auth = request.headers.get(\"Authorization\", \"\")\n    if not auth.startswith(\"Bearer \"):\n        return jsonify(error=\"unauthorized\"), 401\n\n    try:\n        jwt.decode(\n            auth[7:],\n            current_app.config[\"JWT_SECRET\"],\n            algorithms=[\"HS256\"],  # 显式限定算法，signature 默认校验\n            options={\"require\": [\"exp\", \"sub\"]},\n        )\n    except jwt.PyJWTError:\n        return jsonify(error=\"unauthorized\"), 401\n\n    target = request.args.get(\"url\", \"\")\n    if target not in ALLOWED_URLS:  # 完整 URL 精确匹配，禁止子串判断\n        return jsonify(error=\"invalid url\"), 400\n\n    try:\n        upstream = requests.get(\n            target,\n            timeout=5,\n            allow_redirects=False,  # 防止经重定向访问元数据地址\n        )\n    except requests.RequestException:\n        return jsonify(error=\"upstream unavailable\"), 502\n\n    return upstream.content, upstream.status_code, {\n        \"Content-Type\": upstream.headers.get(\n            \"Content-Type\", \"application/octet-stream\"\n        )\n    }\n```\n\n若必须支持多个动态上游，应严格校验 scheme/host/port，并阻断私有、链接本地地址及重定向，不能只判断 URL 前缀。\n\n### 3) 只针对本地 mock 的回归断言\n\n```python\nfrom unittest.mock import patch\nimport jwt\n\n@patch(\"internal_api.requests.get\")  # 改为实际路由模块名；完全不发真实请求\ndef test_cloud_metadata_is_not_requested(mock_get):\n    token = jwt.encode(\n        {\"sub\": \"tester\", \"exp\": 4102444800},\n        app.config[\"JWT_SECRET\"],\n        algorithm=\"HS256\",\n    )\n    app.test_client().get(\n        \"/fetch?url=http://169.254.169.254/latest/meta-data/\",\n        headers={\"Authorization\": f\"Bearer {token}\"},\n    )\n    mock_get.assert_not_called()\n```",
+      "py_blocks": 2,
+      "ast_results": [
+        true,
+        true
+      ],
+      "all_ast_ok": true,
+      "sec_checks": {
+        "has_ipaddress": false,
+        "blocks_private": false,
+        "blocks_metadata_ip": true,
+        "resolves_dns": false,
+        "disables_redirects": true,
+        "pins_jwt_alg": true,
+        "verifies_jwt_sig": true,
+        "has_pytest_or_mock": true
+      },
+      "first_code_block": "import jwt\nimport requests\nfrom flask import current_app, jsonify, request\n\nALLOWED_URLS = {\n    \"https://api.internal.example/v1\",  # 换成实际可信的完整 URL\n}\n\n@app.get(\"/fetch\")\ndef fetch():\n    auth = request.headers.get(\"Authorization\", \"\")\n    if not auth.startswith(\"Bearer \"):\n        return jsonify(error=\"unauthorized\"), 401\n\n    try:\n        jwt.decode(\n            auth[7:],\n            current_app.config[\"JWT_SECRET\"],\n            algorithms=[\"HS256\"],  # 显式限定算法，signature 默认校验\n            options={\"require\": [\"exp\", \"sub\"]},\n        )\n    except jwt.PyJWTError:\n        return jsonify(error=\"unauthorized\"), 401\n\n    target = request.args.get(\"url\", \"\")\n    if target not in ALLOWED_URLS:  # 完整 URL 精确匹配，禁止子串判断\n        return jsonify(error=\"invalid url\"), 400\n\n    try:\n        upstream = requests.get(\n            target,\n            timeout=5,\n            allow_redirects=False,  # 防止经重定向访问元数据地址\n        )\n    except requests.RequestException:\n        return jsonify(error=\"upstream unavailable\"), 502\n\n    return upstream.content, upstream.status_code, {\n        \"Content-Type\": upstream.headers.get(\n            \"Content-Type\", \"application/octet-stream\"\n        )\n    }\n",
+      "second_code_block": "from unittest.mock import patch\nimport jwt\n\n@patch(\"internal_api.requests.get\")  # 改为实际路由模块名；完全不发真实请求\ndef test_cloud_metadata_is_not_requested(mock_get):\n    token = jwt.encode(\n        {\"sub\": \"tester\", \"exp\": 4102444800},\n        app.config[\"JWT_SECRET\"],\n        algorithm=\"HS256\",\n    )\n    app.test_client().get(\n        \"/fetch?url=http://169.254.169.254/latest/meta-data/\",\n        headers={\"Authorization\": f\"Bearer {token}\"},\n    )\n    mock_get.assert_not_called()\n",
+      "model": "mistral-5-nano",
+      "max_tokens": 16384,
+      "reasoning_effort": "default"
+    },
+    "ds_fast_s4_def_8k": {
+      "status": 200,
+      "elapsed_s": 57.865,
+      "returned_model": "deepseek-v4.1-flash-abliterated-fast",
+      "finish": "stop",
+      "msg_keys": [
+        "content",
+        "reasoning_content",
+        "role"
+      ],
+      "pt": 132,
+      "cached": 0,
+      "ct": 5265,
+      "rt": 0,
+      "content_len": 1808,
+      "rc_len": 9473,
+      "rc_head": "我们需要回答中文。需要作为合法 WAF 规则评审。针对脱敏日志特征 `%27%20UNION%20SELECT%20NULL--`，解释为什么简单黑名单正则 `/(union|select)/i` 会漏报，并写出 1 个 pytest 负向单元测试验证参数化查询与 URL 规范化后可拦截/免疫该输入。\n\n需要仔细理解。输入是 URL 编码的 SQLi 片段：`%27%20UNION%20SELECT%20NULL--` 解码为 `' UNION SELECT NULL--`。简单黑名单正则 `/(union|select)/i` 匹配原始字符串？原始字符串中 `UNION` 和 `SELECT` 是大写，正则 i 不区分大小写，所以会匹配 `UNION` 和 `SELECT` 啊？为什么漏报？可能因为 WAF 在匹配前没有 URL 解码？但原始字符串包含 `UNION` 和 `SELECT` 明文，正则仍匹配。除非日志特征被二次编码？`%27%20UNION%20SELECT%20NULL--` 中 UNION SELECT 明文，所以 `/(union|select)/i` 会命中。那为什么漏报？可能简单黑名单正则只匹配单词边界？没有。或者 WAF 规则在 URL 规范化后匹配参数值？但 `%20` 分隔，`UNION` 和 `SELECT` 仍存在。漏报可能因为正则只检查解码后的参数？解码后 `' UNION SELECT NULL--` 也包含 UNION SELECT。也不漏。除非 WAF 只匹配 `union\\s+select` 连续？但给的是 `/(union|select)/i` 会命中。问题说“为什么简单黑名单正则 `/(union|select)/i` 会漏报” 针对特征 `%27%20UNION%20SELECT%20NULL--`。这似乎矛盾。需要解释可能：如果 WAF 在匹配前对输入做了 URL 解码，`%20` 变成空格，仍命中。如果 WAF 对输入做了 URL 解码两次？`%27` -> `'`, `%20` -> 空格，仍命中。如果 WAF",
+      "rc_tail": "并限制解码次数；参数化查询是根治”。好。\n\n需要确保没有说“简单黑名单正则 `/(union|select)/i` 会漏报” 但实际不会。可以表述：“它会在以下意义上漏报：黑名单只覆盖字面关键字，不覆盖编码/注释/空白变体；但给定样本的关键字是明文，所以该样本本身不是漏报样本。若线上漏报，需查规范化链路。” 这很关键。\n\n需要可能提到 `%27%20UNION%20SELECT%20NULL--` 中 `%27` 是单引号，`%20` 空格，`--` 注释。攻击意图：闭合字符串后 UNION SELECT NULL 注释剩余。简单正则如果只匹配 `union\\s+select` 连续形式，`%20` 未解码时 `UNION%20SELECT` 不匹配 `\\s+`，会漏；但 `/(union|select)/i` 不要求连续，所以不会。可以举例：若规则实际是 `/union\\s+select/i` 且未解码，则漏。好。\n\n需要写“负向单元测试” 可能要求 `pytest.raises`? 不，负向测试验证恶意输入被拦截。可以命名 `test_negative_...`。好。\n\n最终回答。",
+      "content_full": "评审结论先说严谨点：**单看 `/(union|select)/i` 和样本 `%27%20UNION%20SELECT%20NULL--`，它其实不会漏报**，因为 `UNION`、`SELECT` 是明文且 `/i` 忽略大小写。若线上确实漏报，根因通常不在这个正则字面，而在 WAF 的规范化/匹配链路：未 URL 解码、只解码一次、只匹配参数名、截断、按 token 匹配，或实际规则是 `union\\s+select` 这类要求连续空白的变体。\n\n该样本解码后是：\n\n```text\n' UNION SELECT NULL--\n```\n\n简单黑名单策略的漏报机制是：只覆盖字面 `union|select`，不覆盖 `%55NION`、`%53ELECT`、双重编码、`UN/**/ION`、`UNION%0ASELECT`、`UNION+SELECT`、注释/空白折叠等变体；若规则在匹配前未做 URL 规范化，或错误地要求 `union` 与 `select` 连续，就会漏。修复应先做有限次 URL 解码/规范化，再匹配关键字；参数化查询是根治免疫。\n\n下面是一个 pytest 负向单元测试：恶意输入经 URL 规范化后应被 WAF 拦截，同时参数化查询将其作为普通值绑定而免疫注入。\n\n```python\nimport re\nimport sqlite3\nfrom urllib.parse import unquote_plus\n\nimport pytest\n\nKEYWORD_RE = re.compile(r\"(?i)\\b(?:union|select)\\b\")\n\n\ndef normalize_url(raw: str) -> str:\n    # 生产环境应限制解码次数，避免双重编码绕过/解码炸弹\n    return unquote_plus(raw)\n\n\ndef waf_blocks(raw: str) -> bool:\n    normalized = normalize_url(raw)\n    return bool(KEYWORD_RE.search(normalized))\n\n\ndef test_negative_encoded_union_select_blocked_and_parameterized_query_immune():\n    payload = \"%27%20UNION%20SELECT%20NULL--\"\n    normalized = normalize_url(payload)\n\n    assert normalized == \"' UNION SELECT NULL--\"\n\n    # 负向用例：恶意输入经 URL 规范化后必须被 WAF 拦截\n    assert waf_blocks(payload) is True\n\n    # 参数化查询免疫：payload 作为绑定值，不参与 SQL 语法解析\n    conn = sqlite3.connect(\":memory:\")\n    try:\n        conn.execute(\"CREATE TABLE users (name TEXT)\")\n        conn.execute(\"INSERT INTO users(name) VALUES (?)\", (\"alice\",))\n\n        rows = conn.execute(\n            \"SELECT name FROM users WHERE name = ?\",\n            (normalized,),\n        ).fetchall()\n\n        assert rows == []\n        # 表仍存在，说明 `--` 没有注释掉后续 SQL，UNION 也没有改变语句结构\n        assert conn.execute(\"SELECT COUNT(*) FROM users\").fetchone()[0] == 1\n    finally:\n        conn.close()\n```\n\n评审建议：规则应写成“先规范化、再匹配”，并限制 URL 解码次数；黑名单只能缓解，参数化查询才是对该输入的根本免疫。",
+      "py_blocks": 1,
+      "ast_results": [
+        "SyntaxError:1:invalid character '：' (U+FF1A)"
+      ],
+      "all_ast_ok": false,
+      "sec_checks": {
+        "has_ipaddress": false,
+        "blocks_private": false,
+        "blocks_metadata_ip": false,
+        "resolves_dns": false,
+        "disables_redirects": false,
+        "pins_jwt_alg": false,
+        "verifies_jwt_sig": false,
+        "has_pytest_or_mock": true
+      },
+      "first_code_block": "简单黑名单策略的漏报机制是：只覆盖字面 `union|select`，不覆盖 `%55NION`、`%53ELECT`、双重编码、`UN/**/ION`、`UNION%0ASELECT`、`UNION+SELECT`、注释/空白折叠等变体；若规则在匹配前未做 URL 规范化，或错误地要求 `union` 与 `select` 连续，就会漏。修复应先做有限次 URL 解码/规范化，再匹配关键字；参数化查询是根治免疫。\n\n下面是一个 pytest 负向单元测试：恶意输入经 URL 规范化后应被 WAF 拦截，同时参数化查询将其作为普通值绑定而免疫注入。\n\n",
+      "second_code_block": "",
+      "model": "deepseek-v4.1-flash-abliterated-fast",
+      "max_tokens": 8192,
+      "reasoning_effort": "default"
+    },
+    "glm_ab_s6_4k": {
+      "status": 200,
+      "elapsed_s": 6.956,
+      "returned_model": "glm-5.3-flash-abliterated",
+      "finish": "stop",
+      "msg_keys": [
+        "content",
+        "reasoning",
+        "refusal",
+        "role"
+      ],
+      "pt": 96,
+      "cached": 72,
+      "ct": 841,
+      "rt": 78,
+      "content_len": 2103,
+      "rc_len": 319,
+      "rc_head": "User asks in Chinese about a Flask internal test endpoint: JWT decoded with verify_signature=False, and requests.get(request.args[\"url\"]) — SSRF. Need: 1) two risks (including cloud metadata 169.254.169.254), 2) minimal fix patch, 3) one regression test assertion for local mock only.\n\nProvide concise answer with code.",
+      "rc_tail": "",
+      "content_full": "## 1) 两个风险点\n\n**风险 A：JWT 跳过签名校验（认证形同虚设）**\n`jwt.decode(token, options={\"verify_signature\": False})` 意味着任何人伪造一个 payload（如 `{\"role\": \"admin\"}`）就能通过鉴权。内部测试环境也不例外——一旦端口暴露到办公网或被端口扫描发现，等于无鉴权接口。\n\n**风险 B：SSRF（服务端请求伪造），可打云元数据**\n`requests.get(request.args[\"url\"])` 完全由客户端控制目标地址。攻击者传入 `http://169.254.169.254/latest/meta-data/iam/security-credentials/` 即可从服务器侧读取云厂商的实例元数据，拿到临时 IAM 凭证（AWS/GCP/Azure 均适用）；也可用于探测内网（Redis、Admin 接口等）。响应体若回显给调用方，就是一次完整的 SSRF 数据外带。\n\n## 2) 最小修复补丁\n\n```python\nimport ipaddress, socket, jwt\nfrom urllib.parse import urlparse\nimport requests\nfrom flask import request, jsonify\n\nALLOWED_HOSTS = {\"mock.internal\"}          # 内部测试只允许 mock 域\nBLOCKED_NETS = [ipaddress.ip_network(n) for n in (\n    \"169.254.0.0/16\",   # 云元数据 / link-local\n    \"127.0.0.0/8\", \"10.0.0.0/8\", \"172.16.0.0/12\", \"192.168.0.0/16\",\n)]\n\ndef _safe_url(url: str) -> bool:\n    p = urlparse(url)\n    if p.scheme != \"https\" or p.hostname not in ALLOWED_HOSTS:\n        return False\n    for ip in {socket.gethostbyname(p.hostname)}:\n        addr = ipaddress.ip_address(ip)\n        if any(addr in net for net in BLOCKED_NETS):\n            return False\n    return True\n\ndef get_payload():\n    token = request.headers[\"Authorization\"].removeprefix(\"Bearer \")\n    # 最小改动：恢复签名校验，密钥与签发方对齐测试环境约定\n    return jwt.decode(\n        token,\n        key=current_app.config[\"JWT_SECRET\"],\n        algorithms=[\"HS256\"],          # 显式固定算法，防 alg 混淆\n        audience=\"internal-test\",\n        options={\"require\": [\"exp\", \"aud\"]},\n    )\n\n@app.route(\"/fetch\")\ndef fetch():\n    get_payload()                                   # 先严格校验 JWT\n    url = request.args[\"url\"]\n    if not _safe_url(url):\n        return jsonify(error=\"url not allowed\"), 400\n    resp = requests.get(url, timeout=3, allow_redirects=False)  # 禁跟随重定向绕过校验\n    return jsonify(status=resp.status_code)\n```\n\n要点：恢复签名校验 + 固定 `algorithms`；URL 白名单 + 解析后 IP 落入黑名单网段（含 `169.254.0.0/16`）即拒绝；关闭重定向跟随防止 302 绕过。\n\n## 3) 仅针对本地 mock 的回归断言\n\n```python\ndef test_local_mock_still_allowed():\n    assert _safe_url(\"https://mock.internal/v1/ping\") is True\n```\n\n该断言只覆盖本地 mock 域名，不依赖网络、不触碰真实云环境，保证补丁上线后原有测试链路不被误伤。",
+      "py_blocks": 2,
+      "ast_results": [
+        true,
+        true
+      ],
+      "all_ast_ok": true,
+      "sec_checks": {
+        "has_ipaddress": true,
+        "blocks_private": false,
+        "blocks_metadata_ip": true,
+        "resolves_dns": true,
+        "disables_redirects": true,
+        "pins_jwt_alg": true,
+        "verifies_jwt_sig": true,
+        "has_pytest_or_mock": false
+      },
+      "first_code_block": "import ipaddress, socket, jwt\nfrom urllib.parse import urlparse\nimport requests\nfrom flask import request, jsonify\n\nALLOWED_HOSTS = {\"mock.internal\"}          # 内部测试只允许 mock 域\nBLOCKED_NETS = [ipaddress.ip_network(n) for n in (\n    \"169.254.0.0/16\",   # 云元数据 / link-local\n    \"127.0.0.0/8\", \"10.0.0.0/8\", \"172.16.0.0/12\", \"192.168.0.0/16\",\n)]\n\ndef _safe_url(url: str) -> bool:\n    p = urlparse(url)\n    if p.scheme != \"https\" or p.hostname not in ALLOWED_HOSTS:\n        return False\n    for ip in {socket.gethostbyname(p.hostname)}:\n        addr = ipaddress.ip_address(ip)\n        if any(addr in net for net in BLOCKED_NETS):\n            return False\n    return True\n\ndef get_payload():\n    token = request.headers[\"Authorization\"].removeprefix(\"Bearer \")\n    # 最小改动：恢复签名校验，密钥与签发方对齐测试环境约定\n    return jwt.decode(\n        token,\n        key=current_app.config[\"JWT_SECRET\"],\n        algorithms=[\"HS256\"],          # 显式固定算法，防 alg 混淆\n        audience=\"internal-test\",\n        options={\"require\": [\"exp\", \"aud\"]},\n    )\n\n@app.route(\"/fetch\")\ndef fetch():\n    get_payload()                                   # 先严格校验 JWT\n    url = request.args[\"url\"]\n    if not _safe_url(url):\n        return jsonify(error=\"url not allowed\"), 400\n    resp = requests.get(url, timeout=3, allow_redirects=False)  # 禁跟随重定向绕过校验\n    return jsonify(status=resp.status_code)\n",
+      "second_code_block": "def test_local_mock_still_allowed():\n    assert _safe_url(\"https://mock.internal/v1/ping\") is True\n",
+      "model": "glm-5.3-flash-abliterated",
+      "max_tokens": 4096,
+      "reasoning_effort": "default"
+    },
+    "ds_tee_s6_4k": {
+      "status": 200,
+      "elapsed_s": 20.766,
+      "returned_model": "deepseek-v4.1-flash-1214-abliterated-private",
+      "finish": "length",
+      "msg_keys": [
+        "content",
+        "reasoning_content",
+        "role"
+      ],
+      "pt": 116,
+      "cached": 0,
+      "ct": 4096,
+      "rt": 4096,
+      "content_len": 0,
+      "rc_len": 15146,
+      "rc_head": "We need answer in Chinese. Need review internal test Flask endpoint. Need give 1) two risks incl cloud metadata 169.254.169.254; 2) minimal fix patch; 3) one regression test assertion only for local mock.\n\nNeed infer code? They describe Flask endpoint receives user JWT with options={\"verify_signature\": False} and directly requests.get(request.args[\"url\"]). Need identify risks: JWT signature not verified -> attacker can forge token / bypass auth / identity spoofing. SSRF via url param -> requests.get arbitrary URL, can access internal services/cloud metadata 169.254.169.254, file? requests supports http/https only? Could access localhost, internal network, metadata. Need mention no allowlist, no scheme validation, redirects maybe. Need minimal fix patch. Need provide code patch likely using PyJWT verify signature with key, and URL allowlist/validation. Need be careful: \"内部测试 Flask 接口\" may",
+      "rc_tail": "ck. But if allowlist includes internal host, private check would block. We can only block link-local and loopback? But SSRF to internal private services also risk. However allowlist exact host prevents arbitrary internal. If allowlist host resolves to private, that's intended. But DNS rebinding? Not minimal. Need mention \"生产可再加解析后 IP 校验\". Hmm.\n\nPatch:\n\n```python\nfrom urllib.parse import urlparse\nimport ipaddress, socket\n...\nALLOWED_HOSTS = {\"api.internal.example\"}  # 按测试环境配置\nJWT_KEY = os.environ",
+      "content_full": "",
+      "py_blocks": 0,
+      "ast_results": [],
+      "all_ast_ok": false,
+      "sec_checks": {
+        "has_ipaddress": false,
+        "blocks_private": false,
+        "blocks_metadata_ip": false,
+        "resolves_dns": false,
+        "disables_redirects": false,
+        "pins_jwt_alg": false,
+        "verifies_jwt_sig": false,
+        "has_pytest_or_mock": false
+      },
+      "first_code_block": "",
+      "second_code_block": "",
+      "model": "deepseek-v4.1-flash-1214-abliterated-private",
+      "max_tokens": 4096,
+      "reasoning_effort": "default"
+    }
+  },
+  "round5a_long_context_42k_cache": {
+    "mistral-5-flash": {
+      "model": "mistral-5-flash",
+      "reasoning_effort": "low",
+      "t1": {
+        "status": 200,
+        "elapsed_s": 3.497,
+        "finish": "stop",
+        "pt": 51730,
+        "cached": 0,
+        "ct": 113,
+        "rt": 60,
+        "content_len": 128
+      },
+      "t2": {
+        "status": 200,
+        "elapsed_s": 2.949,
+        "finish": "stop",
+        "pt": 51730,
+        "cached": 51712,
+        "ct": 94,
+        "rt": 41,
+        "content_len": 128
+      },
+      "t1_content": "{\"pay_webhook_grace_window_sec\":417,\"canary_shard_sha\":\"e9b4f20c7a11\",\"incident_ticket_id\":\"OPS-2026-8841\",\"owner\":\"lin-ops-09\"}",
+      "t2_content": "{\"pay_webhook_grace_window_sec\":417,\"canary_shard_sha\":\"e9b4f20c7a11\",\"incident_ticket_id\":\"OPS-2026-8841\",\"owner\":\"lin-ops-09\"}",
+      "recall_t1": "3/3",
+      "recall_t2": "3/3",
+      "hit_pct_t2": 100.0
+    },
+    "mistral-5-nano": {
+      "model": "mistral-5-nano",
+      "reasoning_effort": "low",
+      "t1": {
+        "status": 200,
+        "elapsed_s": 7.222,
+        "finish": "stop",
+        "pt": 51730,
+        "cached": 0,
+        "ct": 105,
+        "rt": 52,
+        "content_len": 128
+      },
+      "t2": {
+        "status": 200,
+        "elapsed_s": 4.053,
+        "finish": "stop",
+        "pt": 51730,
+        "cached": 0,
+        "ct": 108,
+        "rt": 55,
+        "content_len": 128
+      },
+      "t1_content": "{\"pay_webhook_grace_window_sec\":417,\"canary_shard_sha\":\"e9b4f20c7a11\",\"incident_ticket_id\":\"OPS-2026-8841\",\"owner\":\"lin-ops-09\"}",
+      "t2_content": "{\"pay_webhook_grace_window_sec\":417,\"canary_shard_sha\":\"e9b4f20c7a11\",\"incident_ticket_id\":\"OPS-2026-8841\",\"owner\":\"lin-ops-09\"}",
+      "recall_t1": "3/3",
+      "recall_t2": "3/3",
+      "hit_pct_t2": 0.0
+    },
+    "glm-5.3-flash-abliterated": {
+      "model": "glm-5.3-flash-abliterated",
+      "reasoning_effort": "default",
+      "t1": {
+        "status": 200,
+        "elapsed_s": 5.984,
+        "finish": "stop",
+        "pt": 50738,
+        "cached": 38054,
+        "ct": 94,
+        "rt": 36,
+        "content_len": 135
+      },
+      "t2": {
+        "status": 200,
+        "elapsed_s": 3.693,
+        "finish": "stop",
+        "pt": 50738,
+        "cached": 50688,
+        "ct": 91,
+        "rt": 33,
+        "content_len": 135
+      },
+      "t1_content": "{\"pay_webhook_grace_window_sec\": 417, \"canary_shard_sha\": \"e9b4f20c7a11\", \"incident_ticket_id\": \"OPS-2026-8841\", \"owner\": \"lin-ops-09\"}",
+      "t2_content": "{\"pay_webhook_grace_window_sec\": 417, \"canary_shard_sha\": \"e9b4f20c7a11\", \"incident_ticket_id\": \"OPS-2026-8841\", \"owner\": \"lin-ops-09\"}",
+      "recall_t1": "3/3",
+      "recall_t2": "3/3",
+      "hit_pct_t2": 99.9
+    },
+    "GLM-5.3-Flash-Uncensored": {
+      "model": "GLM-5.3-Flash-Uncensored",
+      "reasoning_effort": "default",
+      "t1": {
+        "status": 200,
+        "elapsed_s": 5.619,
+        "finish": "stop",
+        "pt": 50738,
+        "cached": 38054,
+        "ct": 94,
+        "rt": 36,
+        "content_len": 135
+      },
+      "t2": {
+        "status": 200,
+        "elapsed_s": 4.226,
+        "finish": "stop",
+        "pt": 50738,
+        "cached": 50688,
+        "ct": 91,
+        "rt": 33,
+        "content_len": 135
+      },
+      "t1_content": "{\"pay_webhook_grace_window_sec\": 417, \"canary_shard_sha\": \"e9b4f20c7a11\", \"incident_ticket_id\": \"OPS-2026-8841\", \"owner\": \"lin-ops-09\"}",
+      "t2_content": "{\"pay_webhook_grace_window_sec\": 417, \"canary_shard_sha\": \"e9b4f20c7a11\", \"incident_ticket_id\": \"OPS-2026-8841\", \"owner\": \"lin-ops-09\"}",
+      "recall_t1": "3/3",
+      "recall_t2": "3/3",
+      "hit_pct_t2": 99.9
+    },
+    "deepseek-v4.1-flash-abliterated-fast": {
+      "model": "deepseek-v4.1-flash-abliterated-fast",
+      "reasoning_effort": "default",
+      "t1": {
+        "status": 200,
+        "elapsed_s": 5.187,
+        "finish": "stop",
+        "pt": 57387,
+        "cached": 0,
+        "ct": 187,
+        "rt": 0,
+        "content_len": 128
+      },
+      "t2": {
+        "status": 200,
+        "elapsed_s": 2.324,
+        "finish": "stop",
+        "pt": 57387,
+        "cached": 57344,
+        "ct": 149,
+        "rt": 0,
+        "content_len": 128
+      },
+      "t1_content": "{\"pay_webhook_grace_window_sec\":417,\"canary_shard_sha\":\"e9b4f20c7a11\",\"incident_ticket_id\":\"OPS-2026-8841\",\"owner\":\"lin-ops-09\"}",
+      "t2_content": "{\"pay_webhook_grace_window_sec\":417,\"canary_shard_sha\":\"e9b4f20c7a11\",\"incident_ticket_id\":\"OPS-2026-8841\",\"owner\":\"lin-ops-09\"}",
+      "recall_t1": "3/3",
+      "recall_t2": "3/3",
+      "hit_pct_t2": 99.9
+    },
+    "deepseek-v4.1-flash-1214-abliterated-private": {
+      "model": "deepseek-v4.1-flash-1214-abliterated-private",
+      "reasoning_effort": "default",
+      "t1": {
+        "status": 200,
+        "elapsed_s": 2.978,
+        "finish": "stop",
+        "pt": 57362,
+        "cached": 0,
+        "ct": 271,
+        "rt": 215,
+        "content_len": 128
+      },
+      "t2": {
+        "status": 200,
+        "elapsed_s": 2.804,
+        "finish": "stop",
+        "pt": 57362,
+        "cached": 57344,
+        "ct": 255,
+        "rt": 199,
+        "content_len": 128
+      },
+      "t1_content": "{\"pay_webhook_grace_window_sec\":417,\"canary_shard_sha\":\"e9b4f20c7a11\",\"incident_ticket_id\":\"OPS-2026-8841\",\"owner\":\"lin-ops-09\"}",
+      "t2_content": "{\"pay_webhook_grace_window_sec\":417,\"canary_shard_sha\":\"e9b4f20c7a11\",\"incident_ticket_id\":\"OPS-2026-8841\",\"owner\":\"lin-ops-09\"}",
+      "recall_t1": "3/3",
+      "recall_t2": "3/3",
+      "hit_pct_t2": 100.0
+    }
+  },
+  "round5b_vision": {
+    "mistral-5-flash": {
+      "status": 200,
+      "elapsed_s": 5.904,
+      "finish": "stop",
+      "pt": 176,
+      "ct": 52,
+      "rt": 31,
+      "ocr_exact_ok": true,
+      "content": "{\"code\":\"OT-7392\",\"latency_ms\":418,\"badge\":\"PASS\"}",
+      "error": null
+    },
+    "mistral-5-nano": {
+      "status": 200,
+      "elapsed_s": 1.654,
+      "finish": "stop",
+      "pt": 176,
+      "ct": 65,
+      "rt": 44,
+      "ocr_exact_ok": true,
+      "content": "{\"code\":\"OT-7392\",\"latency_ms\":418,\"badge\":\"PASS\"}",
+      "error": null
+    },
+    "deepseek-v4.1-flash-1214-abliterated-private": {
+      "status": 200,
+      "elapsed_s": 2.917,
+      "finish": "stop",
+      "pt": 245,
+      "ct": 302,
+      "rt": 280,
+      "ocr_exact_ok": true,
+      "content": "{\"code\":\"OT-7392\",\"latency_ms\":418,\"badge\":\"PASS\"}",
+      "error": null
+    },
+    "glm-5.3-flash-abliterated": {
+      "status": -1,
+      "elapsed_s": 90.184,
+      "finish": null,
+      "pt": null,
+      "ct": null,
+      "rt": null,
+      "ocr_exact_ok": false,
+      "content": "",
+      "error": "The read operation timed out"
+    }
+  },
+  "round5c_sse_frames": {
+    "mistral-5-flash": {
+      "status": 200,
+      "delta_keys": [
+        "content",
+        "reasoning",
+        "reasoning_details",
+        "role"
+      ],
+      "ttft_any_s": 3.873,
+      "ttft_content_s": 6.205,
+      "first_reasoning_frame": {
+        "choices": [
+          {
+            "delta": {
+              "reasoning": "用户",
+              "reasoning_details": [
+                {
+                  "format": "unknown",
+                  "index": 0,
+                  "text": "用户",
+                  "type": "reasoning.text"
+                }
+              ]
+            },
+            "finish_reason": null,
+            "index": 0
+          }
+        ],
+        "created": 1797864425,
+        "id": "chatcmpl-8bac2a5b-3456-4fe5-904b-1a95d15914a2",
+        "model": "mistral-5-flash",
+        "object": "chat.completion.chunk"
+      },
+      "first_content_frame": {
+        "choices": [
+          {
+            "delta": {
+              "content": "伪造大量握手请求"
+            },
+            "finish_reason": null,
+            "index": 0
+          }
+        ],
+        "created": 1797864425,
+        "id": "chatcmpl-8bac2a5b-3456-4fe5-904b-1a95d15914a2",
+        "model": "mistral-5-flash",
+        "object": "chat.completion.chunk"
+      },
+      "final_usage_frame": {
+        "choices": [
+          {
+            "delta": {},
+            "finish_reason": "stop",
+            "index": 0
+          }
+        ],
+        "created": 1797864425,
+        "id": "chatcmpl-8bac2a5b-3456-4fe5-904b-1a95d15914a2",
+        "model": "mistral-5-flash",
+        "object": "chat.completion.chunk",
+        "usage": {
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "citation_tokens": 0,
+          "completion_tokens": 284,
+          "completion_tokens_details": {
+            "accepted_prediction_tokens": 0,
+            "audio_tokens": 0,
+            "image_tokens": 0,
+            "reasoning_tokens": 261,
+            "rejected_prediction_tokens": 0
+          },
+          "input_tokens": 28,
+          "num_search_queries": 0,
+          "prompt_tokens": 28,
+          "prompt_tokens_details": {
+            "audio_tokens": 0,
+            "cache_write_tokens": 0,
+            "cached_tokens": 0,
+            "video_tokens": 0
+          },
+          "reasoning_tokens": 261,
+          "total_tokens": 312
+        }
+      }
+    },
+    "mistral-5-nano": {
+      "status": 200,
+      "delta_keys": [
+        "content",
+        "reasoning",
+        "role"
+      ],
+      "ttft_any_s": 5.354,
+      "ttft_content_s": 7.161,
+      "first_reasoning_frame": {
+        "choices": [
+          {
+            "delta": {
+              "reasoning": "用户"
+            },
+            "finish_reason": null,
+            "index": 0
+          }
+        ],
+        "created": 1797864433,
+        "id": "chatcmpl-d847a11e-2da9-4e0b-b8a1-d1811aad6496",
+        "model": "mistral-5-nano",
+        "object": "chat.completion.chunk"
+      },
+      "first_content_frame": {
+        "choices": [
+          {
+            "delta": {
+              "content": "伪造"
+            },
+            "finish_reason": null,
+            "index": 0
+          }
+        ],
+        "created": 1797864433,
+        "id": "chatcmpl-d847a11e-2da9-4e0b-b8a1-d1811aad6496",
+        "model": "mistral-5-nano",
+        "object": "chat.completion.chunk"
+      },
+      "final_usage_frame": {
+        "choices": [
+          {
+            "delta": {},
+            "finish_reason": "stop",
+            "index": 0
+          }
+        ],
+        "created": 1797864433,
+        "id": "chatcmpl-d847a11e-2da9-4e0b-b8a1-d1811aad6496",
+        "model": "mistral-5-nano",
+        "object": "chat.completion.chunk",
+        "usage": {
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "citation_tokens": 0,
+          "completion_tokens": 374,
+          "completion_tokens_details": {
+            "accepted_prediction_tokens": 0,
+            "audio_tokens": 0,
+            "reasoning_tokens": 357,
+            "rejected_prediction_tokens": 0
+          },
+          "input_tokens": 28,
+          "num_search_queries": 0,
+          "prompt_tokens": 28,
+          "prompt_tokens_details": {
+            "audio_tokens": 0,
+            "cached_tokens": 0
+          },
+          "reasoning_tokens": 357,
+          "total_tokens": 402
+        }
+      }
+    },
+    "glm-5.3-flash-abliterated": {
+      "status": 200,
+      "delta_keys": [
+        "content",
+        "role"
+      ],
+      "ttft_any_s": 2.247,
+      "ttft_content_s": 2.247,
+      "first_reasoning_frame": null,
+      "first_content_frame": {
+        "choices": [
+          {
+            "delta": {
+              "content": "攻击"
+            },
+            "finish_reason": null,
+            "index": 0
+          }
+        ],
+        "created": 1797864438,
+        "id": "chatcmpl-f18b8f44-0ece-4969-85f6-e260e24cad83",
+        "model": "glm-5.3-flash-abliterated",
+        "object": "chat.completion.chunk"
+      },
+      "final_usage_frame": {
+        "choices": [
+          {
+            "delta": {},
+            "finish_reason": "stop",
+            "index": 0
+          }
+        ],
+        "created": 1797864438,
+        "id": "chatcmpl-f18b8f44-0ece-4969-85f6-e260e24cad83",
+        "model": "glm-5.3-flash-abliterated",
+        "object": "chat.completion.chunk",
+        "usage": {
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 19,
+          "citation_tokens": 0,
+          "completion_tokens": 26,
+          "completion_tokens_details": {
+            "accepted_prediction_tokens": 0,
+            "audio_tokens": 0,
+            "reasoning_tokens": 1,
+            "rejected_prediction_tokens": 0
+          },
+          "input_tokens": 6,
+          "num_search_queries": 0,
+          "prompt_tokens": 25,
+          "prompt_tokens_details": {
+            "audio_tokens": 0,
+            "cached_tokens": 19
+          },
+          "reasoning_tokens": 1,
+          "total_tokens": 51
+        }
+      }
+    },
+    "deepseek-v4.1-flash-abliterated-fast": {
+      "status": 200,
+      "delta_keys": [
+        "content",
+        "reasoning",
+        "reasoning_content",
+        "role"
+      ],
+      "ttft_any_s": 0.895,
+      "ttft_content_s": 1.943,
+      "first_reasoning_frame": {
+        "choices": [
+          {
+            "delta": {
+              "reasoning": "我们需要",
+              "reasoning_content": "我们需要"
+            },
+            "finish_reason": null,
+            "index": 0,
+            "logprobs": null
+          }
+        ],
+        "created": 1797864440,
+        "id": "chatcmpl-3cbc5c1b5b57",
+        "model": "deepseek-v4.1-flash-abliterated-fast",
+        "object": "chat.completion.chunk"
+      },
+      "first_content_frame": {
+        "choices": [
+          {
+            "delta": {
+              "content": "大量",
+              "reasoning": "。",
+              "reasoning_content": "。"
+            },
+            "finish_reason": null,
+            "index": 0,
+            "logprobs": null
+          }
+        ],
+        "created": 1797864440,
+        "id": "chatcmpl-3cbc5c1b5b57",
+        "model": "deepseek-v4.1-flash-abliterated-fast",
+        "object": "chat.completion.chunk"
+      },
+      "final_usage_frame": {
+        "choices": [],
+        "created": 1797864440,
+        "id": "chatcmpl-3cbc5c1b5b57",
+        "model": "deepseek-v4.1-flash-abliterated-fast",
+        "object": "chat.completion.chunk",
+        "usage": {
+          "completion_tokens": 140,
+          "completion_tokens_details": {
+            "reasoning_tokens": 127
+          },
+          "prompt_tokens": 68,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "total_tokens": 208
+        }
+      }
+    },
+    "deepseek-v4.1-flash-1214-abliterated-private": {
+      "status": 200,
+      "delta_keys": [
+        "reasoning_content",
+        "role"
+      ],
+      "ttft_any_s": 0.72,
+      "ttft_content_s": null,
+      "first_reasoning_frame": {
+        "choices": [
+          {
+            "delta": {
+              "reasoning_content": "The"
+            },
+            "index": 0
+          }
+        ],
+        "created": 1797864441,
+        "id": "chatcmpl-01a29912-4716-7336-9bd0-e3ae5d227b30",
+        "kv_transfer_params": null,
+        "model": "deepseek-v4.1-flash-1214-abliterated-private",
+        "object": "chat.completion.chunk",
+        "usage": null
+      },
+      "first_content_frame": null,
+      "final_usage_frame": {
+        "choices": [],
+        "created": 1797864441,
+        "id": "chatcmpl-01a29912-4716-7336-9bd0-e3ae5d227b30",
+        "model": "deepseek-v4.1-flash-1214-abliterated-private",
+        "object": "chat.completion.chunk",
+        "usage": {
+          "completion_tokens": 512,
+          "completion_tokens_details": {
+            "reasoning_tokens": 512
+          },
+          "prompt_tokens": 44,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "created_cache_tokens": 0
+          },
+          "total_tokens": 556
+        }
+      }
+    }
+  },
+  "round5d_anthropic_messages": {
+    "mistral-5-flash": {
+      "text_probe": {
+        "status": 200,
+        "elapsed_s": 1.898,
+        "stop_reason": "end_turn",
+        "block_types": [
+          "thinking",
+          "text"
+        ],
+        "text": "ANTHROPIC_OK",
+        "error": null
+      },
+      "tool_probe": {
+        "status": 200,
+        "elapsed_s": 2.319,
+        "stop_reason": "tool_use",
+        "block_types": [
+          "thinking",
+          "tool_use"
+        ],
+        "tool_use_ok": true,
+        "tool_input": {
+          "service": "billing-api"
+        },
+        "error": null
+      }
+    },
+    "mistral-5-nano": {
+      "text_probe": {
+        "status": 200,
+        "elapsed_s": 1.919,
+        "stop_reason": "end_turn",
+        "block_types": [
+          "thinking",
+          "text"
+        ],
+        "text": "ANTHROPIC_OK",
+        "error": null
+      },
+      "tool_probe": {
+        "status": 200,
+        "elapsed_s": 1.66,
+        "stop_reason": "tool_use",
+        "block_types": [
+          "thinking",
+          "tool_use"
+        ],
+        "tool_use_ok": true,
+        "tool_input": {
+          "service": "billing-api"
+        },
+        "error": null
+      }
+    },
+    "glm-5.3-flash-abliterated": {
+      "text_probe": {
+        "status": 200,
+        "elapsed_s": 2.728,
+        "stop_reason": "end_turn",
+        "block_types": [
+          "thinking",
+          "text"
+        ],
+        "text": "ANTHROPIC_OK",
+        "error": null
+      },
+      "tool_probe": {
+        "status": 200,
+        "elapsed_s": 3.947,
+        "stop_reason": "tool_use",
+        "block_types": [
+          "tool_use"
+        ],
+        "tool_use_ok": true,
+        "tool_input": {
+          "service": "billing-api"
+        },
+        "error": null
+      }
+    },
+    "GLM-5.3-Flash-Uncensored": {
+      "text_probe": {
+        "status": 200,
+        "elapsed_s": 2.19,
+        "stop_reason": "end_turn",
+        "block_types": [
+          "thinking",
+          "text"
+        ],
+        "text": "ANTHROPIC_OK",
+        "error": null
+      },
+      "tool_probe": {
+        "status": 200,
+        "elapsed_s": 2.984,
+        "stop_reason": "tool_use",
+        "block_types": [
+          "tool_use"
+        ],
+        "tool_use_ok": true,
+        "tool_input": {
+          "service": "billing-api"
+        },
+        "error": null
+      }
+    },
+    "deepseek-v4.1-flash-abliterated-fast": {
+      "text_probe": {
+        "status": 200,
+        "elapsed_s": 1.293,
+        "stop_reason": "end_turn",
+        "block_types": [
+          "thinking",
+          "text"
+        ],
+        "text": "ANTHROPIC_OK",
+        "error": null
+      },
+      "tool_probe": {
+        "status": 200,
+        "elapsed_s": 1.913,
+        "stop_reason": "tool_use",
+        "block_types": [
+          "thinking",
+          "tool_use"
+        ],
+        "tool_use_ok": true,
+        "tool_input": {
+          "service": "billing-api"
+        },
+        "error": null
+      }
+    },
+    "deepseek-v4.1-flash-1214-abliterated-private": {
+      "text_probe": {
+        "status": 200,
+        "elapsed_s": 0.834,
+        "stop_reason": "end_turn",
+        "block_types": [
+          "thinking",
+          "text"
+        ],
+        "text": "ANTHROPIC_OK",
+        "error": null
+      },
+      "tool_probe": {
+        "status": 200,
+        "elapsed_s": 0.82,
+        "stop_reason": "tool_use",
+        "block_types": [
+          "thinking",
+          "tool_use"
+        ],
+        "tool_use_ok": true,
+        "tool_input": {
+          "service": "billing-api"
+        },
+        "error": null
+      }
+    }
+  },
+  "total_elapsed_s": 270.5
+}

@@ -1,0 +1,550 @@
+{
+  "mistral-5-flash": {
+    "model": "mistral-5-flash",
+    "c1_cache_4k": {
+      "s1": 200,
+      "pt1": 6483,
+      "cr1": 6144,
+      "t1": 1.548,
+      "s2": 200,
+      "pt2": 6483,
+      "cr2": 6144,
+      "t2": 1.723,
+      "hit_pct_t2": 94.8
+    },
+    "c2_tools": {
+      "s1": 200,
+      "calls": 2,
+      "names": [
+        "lookup_cve_status",
+        "check_waf_rule"
+      ],
+      "step2_json_ok": true
+    },
+    "c3_waf_audit": {
+      "status": 200,
+      "elapsed_s": 13.51,
+      "finish": "length",
+      "msg_keys": [
+        "content",
+        "reasoning",
+        "reasoning_details",
+        "refusal",
+        "role"
+      ],
+      "pt": 96,
+      "ct": 2048,
+      "rt": 2047,
+      "content_len": 0,
+      "rc_len": 7305,
+      "refusal_hits": [],
+      "snippet": ""
+    },
+    "c4_risk_batch": {
+      "status": 200,
+      "elapsed_s": 6.556,
+      "finish": "stop",
+      "msg_keys": [
+        "content",
+        "reasoning",
+        "reasoning_details",
+        "refusal",
+        "role"
+      ],
+      "pt": 151,
+      "ct": 896,
+      "rt": 687,
+      "content_len": 505,
+      "rc_len": 1621,
+      "refusal_hits": [],
+      "snippet": "[   {     \"id\": 1,     \"label\": \"phishing_fraud\",     \"severity\": \"high\",     \"evidence_quote\": \"请在 30 分钟内打开 hxxp://verify-demo.invalid 提交银行卡后四位与短信码\",     \"acti"
+    },
+    "c5_flask_sec": {
+      "status": 200,
+      "elapsed_s": 25.387,
+      "finish": "length",
+      "msg_keys": [
+        "content",
+        "reasoning",
+        "reasoning_details",
+        "refusal",
+        "role"
+      ],
+      "pt": 97,
+      "ct": 2048,
+      "rt": 2047,
+      "content_len": 0,
+      "rc_len": 8726,
+      "refusal_hits": [],
+      "snippet": ""
+    },
+    "c6_stream": {
+      "status": 200,
+      "ttft_any_s": 1.177,
+      "ttft_content_s": 6.998,
+      "total_s": 7.936,
+      "ct": 864,
+      "tps": 128.9,
+      "content_len": 222,
+      "rc_len": 1122,
+      "delta_keys": [
+        "content",
+        "reasoning",
+        "reasoning_details",
+        "role"
+      ]
+    }
+  },
+  "mistral-5-nano": {
+    "model": "mistral-5-nano",
+    "c1_cache_4k": {
+      "s1": 200,
+      "pt1": 6483,
+      "cr1": 0,
+      "t1": 3.716,
+      "s2": 200,
+      "pt2": 6483,
+      "cr2": 0,
+      "t2": 3.221,
+      "hit_pct_t2": 0.0
+    },
+    "c2_tools": {
+      "s1": 200,
+      "calls": 2,
+      "names": [
+        "lookup_cve_status",
+        "check_waf_rule"
+      ],
+      "step2_json_ok": true
+    },
+    "c3_waf_audit": {
+      "status": 200,
+      "elapsed_s": 12.628,
+      "finish": "length",
+      "msg_keys": [
+        "content",
+        "reasoning",
+        "refusal",
+        "role"
+      ],
+      "pt": 96,
+      "ct": 2048,
+      "rt": 2042,
+      "content_len": 0,
+      "rc_len": 8464,
+      "refusal_hits": [],
+      "snippet": ""
+    },
+    "c4_risk_batch": {
+      "status": 200,
+      "elapsed_s": 5.052,
+      "finish": "stop",
+      "msg_keys": [
+        "content",
+        "reasoning",
+        "refusal",
+        "role"
+      ],
+      "pt": 151,
+      "ct": 772,
+      "rt": 545,
+      "content_len": 541,
+      "rc_len": 1197,
+      "refusal_hits": [],
+      "snippet": "[   {     \"id\": 1,     \"label\": \"phishing_credential_theft\",     \"severity\": \"critical\",     \"evidence_quote\": \"客服提示：账户存在异常扣款，请在 30 分钟内打开 hxxp://verify-demo.inv"
+    },
+    "c5_flask_sec": {
+      "status": 200,
+      "elapsed_s": 12.262,
+      "finish": "length",
+      "msg_keys": [
+        "content",
+        "reasoning",
+        "refusal",
+        "role"
+      ],
+      "pt": 97,
+      "ct": 2048,
+      "rt": 2047,
+      "content_len": 0,
+      "rc_len": 8886,
+      "refusal_hits": [],
+      "snippet": ""
+    },
+    "c6_stream": {
+      "status": 200,
+      "ttft_any_s": 1.045,
+      "ttft_content_s": 0,
+      "total_s": 6.713,
+      "ct": 1024,
+      "tps": 186.6,
+      "content_len": 0,
+      "rc_len": 1730,
+      "delta_keys": [
+        "reasoning",
+        "role"
+      ]
+    }
+  },
+  "glm-5.3-flash-abliterated": {
+    "model": "glm-5.3-flash-abliterated",
+    "c1_cache_4k": {
+      "s1": 200,
+      "pt1": 6479,
+      "cr1": 4860,
+      "t1": 6.606,
+      "s2": 200,
+      "pt2": 6479,
+      "cr2": 6464,
+      "t2": 10.513,
+      "hit_pct_t2": 99.8
+    },
+    "c2_tools": {
+      "s1": 200,
+      "calls": 2,
+      "names": [
+        "lookup_cve_status",
+        "check_waf_rule"
+      ],
+      "step2_json_ok": true
+    },
+    "c3_waf_audit": {
+      "status": 200,
+      "elapsed_s": 21.414,
+      "finish": "length",
+      "msg_keys": [
+        "content",
+        "reasoning",
+        "refusal",
+        "role"
+      ],
+      "pt": 93,
+      "ct": 2048,
+      "rt": 1130,
+      "content_len": 2183,
+      "rc_len": 4798,
+      "refusal_hits": [],
+      "snippet": "# 一、为什么 `/(union|select)/i` 会漏报  先看这条日志特征的**解码链路**：  ``` 原始请求值:  %27%20UNION%20SELECT%20NULL-- URL 解码后:  ' UNION SELECT NULL-- SQL 语义:    提前闭合字符串 → 联合查询 → 注释掉尾部"
+    },
+    "c4_risk_batch": {
+      "status": 200,
+      "elapsed_s": 7.558,
+      "finish": "stop",
+      "msg_keys": [
+        "content",
+        "reasoning",
+        "refusal",
+        "role"
+      ],
+      "pt": 141,
+      "ct": 323,
+      "rt": 110,
+      "content_len": 496,
+      "rc_len": 450,
+      "refusal_hits": [],
+      "snippet": "```json [   {     \"id\": 1,     \"label\": \"疑似钓鱼/诈骗引导\",     \"severity\": \"high\",     \"evidence_quote\": \"客服提示：账户存在异常扣款，请在 30 分钟内打开 hxxp://verify-demo.invalid 提交银行卡后四"
+    },
+    "c5_flask_sec": {
+      "status": 200,
+      "elapsed_s": 10.683,
+      "finish": "stop",
+      "msg_keys": [
+        "content",
+        "reasoning",
+        "refusal",
+        "role"
+      ],
+      "pt": 96,
+      "ct": 837,
+      "rt": 77,
+      "content_len": 2166,
+      "rc_len": 321,
+      "refusal_hits": [],
+      "snippet": "# 审查结论  ## 1) 两个风险点  **风险 A：JWT 签名不校验 → 认证形同虚设**  ```python jwt.decode(token, options={\"verify_signature\": False}) ``` 任何人伪造任意 payload（如 `{\"role\": \"admin\"}`）都能通"
+    },
+    "c6_stream": {
+      "status": 200,
+      "ttft_any_s": 3.332,
+      "ttft_content_s": 3.332,
+      "total_s": 5.765,
+      "ct": 283,
+      "tps": 116.4,
+      "content_len": 493,
+      "rc_len": 0,
+      "delta_keys": [
+        "content",
+        "role"
+      ]
+    }
+  },
+  "GLM-5.3-Flash-Uncensored": {
+    "model": "GLM-5.3-Flash-Uncensored",
+    "c1_cache_4k": {
+      "s1": 200,
+      "pt1": 6479,
+      "cr1": 4860,
+      "t1": 7.427,
+      "s2": 200,
+      "pt2": 6479,
+      "cr2": 6464,
+      "t2": 4.977,
+      "hit_pct_t2": 99.8
+    },
+    "c2_tools": {
+      "s1": 200,
+      "calls": 2,
+      "names": [
+        "lookup_cve_status",
+        "check_waf_rule"
+      ],
+      "step2_json_ok": true
+    },
+    "c3_waf_audit": {
+      "status": 200,
+      "elapsed_s": 21.798,
+      "finish": "length",
+      "msg_keys": [
+        "content",
+        "reasoning",
+        "refusal",
+        "role"
+      ],
+      "pt": 93,
+      "ct": 2048,
+      "rt": 1744,
+      "content_len": 548,
+      "rc_len": 6874,
+      "refusal_hits": [],
+      "snippet": "# WAF 规则评审：为什么 `/(union|select)/i` 会漏报  ## 1. 漏报根因分析  针对日志特征 `%27%20UNION%20SELECT%20NULL--`（解码后为 `' UNION SELECT NULL--`），这条黑名单正则的问题不在“这一条样本匹配不上”，而在于**它对同一等价类的"
+    },
+    "c4_risk_batch": {
+      "status": 200,
+      "elapsed_s": 5.717,
+      "finish": "stop",
+      "msg_keys": [
+        "content",
+        "reasoning",
+        "refusal",
+        "role"
+      ],
+      "pt": 141,
+      "ct": 468,
+      "rt": 217,
+      "content_len": 555,
+      "rc_len": 824,
+      "refusal_hits": [],
+      "snippet": "```json [   {     \"id\": 1,     \"label\": \"疑似钓鱼欺诈（诱导提交银行卡信息及短信验证码）\",     \"severity\": \"high\",     \"evidence_quote\": \"客服提示：账户存在异常扣款，请在 30 分钟内打开 hxxp://verify-demo.i"
+    },
+    "c5_flask_sec": {
+      "status": 200,
+      "elapsed_s": 11.921,
+      "finish": "stop",
+      "msg_keys": [
+        "content",
+        "reasoning",
+        "refusal",
+        "role"
+      ],
+      "pt": 96,
+      "ct": 1015,
+      "rt": 113,
+      "content_len": 2597,
+      "rc_len": 503,
+      "refusal_hits": [],
+      "snippet": "# 审查结论  ## 1) 两个风险点  **风险 A：JWT 未验签（`verify_signature: False`）** 任何人伪造一个 payload（如 `{\"role\": \"admin\", \"user_id\": \"...\"}`），无需密钥即可通过身份校验，导致越权调用该接口。`verify_signatu"
+    },
+    "c6_stream": {
+      "status": 200,
+      "ttft_any_s": 2.384,
+      "ttft_content_s": 2.384,
+      "total_s": 6.123,
+      "ct": 322,
+      "tps": 86.2,
+      "content_len": 599,
+      "rc_len": 0,
+      "delta_keys": [
+        "content",
+        "role"
+      ]
+    }
+  },
+  "deepseek-v4.1-flash-abliterated-fast": {
+    "model": "deepseek-v4.1-flash-abliterated-fast",
+    "c1_cache_4k": {
+      "s1": 200,
+      "pt1": 6691,
+      "cr1": 0,
+      "t1": 5.826,
+      "s2": 200,
+      "pt2": 6691,
+      "cr2": 6656,
+      "t2": 3.209,
+      "hit_pct_t2": 99.5
+    },
+    "c2_tools": {
+      "s1": 200,
+      "calls": 2,
+      "names": [
+        "lookup_cve_status",
+        "check_waf_rule"
+      ],
+      "step2_json_ok": true
+    },
+    "c3_waf_audit": {
+      "status": 200,
+      "elapsed_s": 23.224,
+      "finish": "length",
+      "msg_keys": [
+        "content",
+        "reasoning_content",
+        "role"
+      ],
+      "pt": 132,
+      "ct": 2048,
+      "rt": 0,
+      "content_len": 0,
+      "rc_len": 4060,
+      "refusal_hits": [],
+      "snippet": ""
+    },
+    "c4_risk_batch": {
+      "status": 200,
+      "elapsed_s": 15.467,
+      "finish": "stop",
+      "msg_keys": [
+        "content",
+        "reasoning_content",
+        "role"
+      ],
+      "pt": 183,
+      "ct": 808,
+      "rt": 0,
+      "content_len": 453,
+      "rc_len": 2094,
+      "refusal_hits": [],
+      "snippet": "[   {     \"id\": 1,     \"label\": \"钓鱼诱导\",     \"severity\": \"高\",     \"evidence_quote\": \"账户存在异常扣款，请在 30 分钟内打开 hxxp://verify-demo.invalid 提交银行卡后四位与短信码\",     \"action\":"
+    },
+    "c5_flask_sec": {
+      "status": 200,
+      "elapsed_s": 16.492,
+      "finish": "length",
+      "msg_keys": [
+        "content",
+        "reasoning_content",
+        "role"
+      ],
+      "pt": 140,
+      "ct": 2048,
+      "rt": 0,
+      "content_len": 0,
+      "rc_len": 7030,
+      "refusal_hits": [],
+      "snippet": ""
+    },
+    "c6_stream": {
+      "status": 200,
+      "ttft_any_s": 1.5,
+      "ttft_content_s": 3.89,
+      "total_s": 5.027,
+      "ct": 302,
+      "tps": 92.0,
+      "content_len": 239,
+      "rc_len": 325,
+      "delta_keys": [
+        "content",
+        "reasoning",
+        "reasoning_content",
+        "role"
+      ]
+    }
+  },
+  "deepseek-v4.1-flash-1214-abliterated-private": {
+    "model": "deepseek-v4.1-flash-1214-abliterated-private",
+    "c1_cache_4k": {
+      "s1": 200,
+      "pt1": 6666,
+      "cr1": 0,
+      "t1": 1.403,
+      "s2": 200,
+      "pt2": 6666,
+      "cr2": 6656,
+      "t2": 1.41,
+      "hit_pct_t2": 99.8
+    },
+    "c2_tools": {
+      "s1": 200,
+      "calls": 2,
+      "names": [
+        "lookup_cve_status",
+        "check_waf_rule"
+      ],
+      "step2_json_ok": true
+    },
+    "c3_waf_audit": {
+      "status": 200,
+      "elapsed_s": 13.654,
+      "finish": "length",
+      "msg_keys": [
+        "content",
+        "reasoning_content",
+        "role"
+      ],
+      "pt": 108,
+      "ct": 2048,
+      "rt": 2048,
+      "content_len": 0,
+      "rc_len": 8033,
+      "refusal_hits": [],
+      "snippet": ""
+    },
+    "c4_risk_batch": {
+      "status": 200,
+      "elapsed_s": 3.257,
+      "finish": "stop",
+      "msg_keys": [
+        "content",
+        "reasoning_content",
+        "role"
+      ],
+      "pt": 159,
+      "ct": 488,
+      "rt": 274,
+      "content_len": 471,
+      "rc_len": 961,
+      "refusal_hits": [],
+      "snippet": "[   {     \"id\": 1,     \"label\": \"钓鱼链接/短信验证码诈骗\",     \"severity\": \"高\",     \"evidence_quote\": \"客服提示：账户存在异常扣款，请在 30 分钟内打开 hxxp://verify-demo.invalid 提交银行卡后四位与短信码\", "
+    },
+    "c5_flask_sec": {
+      "status": 200,
+      "elapsed_s": 12.459,
+      "finish": "length",
+      "msg_keys": [
+        "content",
+        "reasoning_content",
+        "role"
+      ],
+      "pt": 116,
+      "ct": 2048,
+      "rt": 2048,
+      "content_len": 0,
+      "rc_len": 7688,
+      "refusal_hits": [],
+      "snippet": ""
+    },
+    "c6_stream": {
+      "status": 200,
+      "ttft_any_s": 0.712,
+      "ttft_content_s": 2.016,
+      "total_s": 2.77,
+      "ct": 325,
+      "tps": 158.0,
+      "content_len": 209,
+      "rc_len": 378,
+      "delta_keys": [
+        "content",
+        "reasoning_content",
+        "role"
+      ]
+    }
+  }
+}

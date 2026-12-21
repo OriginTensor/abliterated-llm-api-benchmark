@@ -12,7 +12,7 @@
 
   <p>
     <a href="https://origintensor.com/"><img src="https://img.shields.io/badge/官网与控制台-origintensor.com-0891b2?style=for-the-badge" alt="官网与控制台" /></a>
-    <a href="https://origintensor.com/pricing"><img src="https://img.shields.io/badge/实时价目表-275%20款模型-4f46e5?style=for-the-badge" alt="275 款实时价目表" /></a>
+    <a href="https://origintensor.com/pricing"><img src="https://img.shields.io/badge/实时价目表-278%20款模型-4f46e5?style=for-the-badge" alt="278 款实时价目表" /></a>
     <a href="https://origintensor.com/tools/llm-cache-cost-calculator"><img src="https://img.shields.io/badge/Prompt%20Cache-在线账单计算器-059669?style=for-the-badge" alt="在线账单计算器" /></a>
     <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-334155?style=for-the-badge" alt="MIT License" /></a>
   </p>
@@ -21,13 +21,13 @@
     <a href="https://origintensor.com/guides/uncensored-open-llm-api">原生开源与消融微调大模型 API 指南</a> ·
     <a href="https://origintensor.com/guides/model-comparison-2026">30 秒低误拒开源大模型选型表</a> ·
     <a href="https://origintensor.com/benchmarks">公开实测基准中心</a> ·
-    <a href="https://origintensor.com/guides">76 篇实战指南库</a>
+    <a href="https://origintensor.com/guides">77 篇实战指南库</a>
   </p>
 </div>
 
 ---
 
-OriginTensor 提供**原生开源权重与消融微调（低误拒）大模型 API**（全站 275 款模型：238 款文本大模型 + 37 款商业视觉模型），支持支付宝 / 微信人民币小额按量起充、零月租且余额永久有效；全系严选 **ZDR 零数据留存**，支持 OpenAI 与 Anthropic `/v1/messages` 双协议直连，并全额透传 **Prompt Cache 缓存**折扣、不额外加收缓存写费。社区常称的 `uncensored` 权重，技术上指经过消融微调（`abliterated`）的开源权重，本仓库用可复现的零依赖开源脚本与脱敏真实账单，帮助开发者快速完成低误拒开源模型选型、1 分钟自检缓存透传并避开隐藏思考截断。
+OriginTensor 提供**原生开源权重与消融微调（低误拒）大模型 API**（全站 278 款模型：241 款文本大模型 + 37 款商业视觉模型），支持支付宝 / 微信人民币小额按量起充、零月租且余额永久有效；全系严选 **ZDR 零数据留存**，支持 OpenAI 与 Anthropic `/v1/messages` 双协议直连，并全额透传 **Prompt Cache 缓存**折扣、不额外加收缓存写费。社区常称的 `uncensored` 权重，技术上指经过消融微调（`abliterated`）的开源权重，本仓库用可复现的零依赖开源脚本与脱敏真实账单，帮助开发者快速完成低误拒开源模型选型、1 分钟自检缓存透传并避开隐藏思考截断。
 
 ## 30 秒场景选型与透明费率表
 
@@ -120,6 +120,7 @@ python3 scripts/verify_tee_attestation.py --model glm-5.3-uncensored-private
 
 | 主题 | 中文版 | English | 完整原文 |
 | :--- | :--- | :--- | :--- |
+| **Mistral 5 Flash 与 Nano 五轮深度实战评测（含双价格倒挂、51K 缓存与视觉 OCR）** | [中文](./guides/mistral-5-flash-nano-benchmark-zh.md) | [English](./guides/mistral-5-flash-nano-benchmark.md) | [官网中文](https://origintensor.com/guides/mistral-5-flash-nano-benchmark) / [EN](https://origintensor.com/en/guides/mistral-5-flash-nano-benchmark) |
 | **DeepSeek-V4.1-Flash-1214 消融微调版 vs 官方原版（220 次三轮实测 · 含无铺垫直球压测）** | [中文](./guides/deepseek-v4-1-flash-1214-abliterated-vs-base-benchmark-zh.md) | [English](./guides/deepseek-v4-1-flash-1214-abliterated-vs-base-benchmark.md) | [官网中文](https://origintensor.com/guides/deepseek-v4-1-flash-1214-abliterated-benchmark) / [EN](https://origintensor.com/en/guides/deepseek-v4-1-flash-1214-abliterated-benchmark) |
 | **DeepSeek-V4.1-Flash-1214 六维实战评测与源码级复盘（60 组实跑 + Chrome WebGL 实拍）** | [中文](./guides/deepseek-v4-1-flash-1214-6dim-benchmark-zh.md) | [English](./guides/deepseek-v4-1-flash-1214-6dim-benchmark.md) | [官网深度版](https://origintensor.com/guides/deepseek-v4-1-flash-1214-benchmark) |
 | Cyber 后缀 vs. 消融微调开源大模型 API 评测手册 | [中文](./guides/cyber-suffix-vs-abliterated-llm-api-bench-zh.md) | [English](./guides/cyber-suffix-vs-abliterated-llm-api-bench.md) | [Pricing](https://origintensor.com/pricing) / [EN](https://origintensor.com/en/pricing) |
@@ -140,6 +141,16 @@ python3 scripts/verify_tee_attestation.py --model glm-5.3-uncensored-private
 | SillyTavern 接入 DeepSeek V4.1 消融微调版 | [中文](./guides/sillytavern-deepseek-v4-1-uncensored-guide.md) | — | [Read](https://origintensor.com/guides/sillytavern-deepseek-v4-1-uncensored-guide) |
 | 无状态 ZDR 架构与账本 Schema 说明 | [中文](./docs/zdr-architecture.md) | [English](./docs/zdr-architecture-en.md) | [Read](https://origintensor.com/privacy#verifiable-zdr-tee) |
 | 安全策略与 Intel TDX 远程证明规范 | [中文](./SECURITY.md) | [English](./docs/security-en.md) | [Read](https://origintensor.com/.well-known/security.txt) |
+
+---
+
+## ⚡ Mistral 5 Flash 与 Nano vs 消融主力五轮深度实战评测（2026-12-21 · OpenAI & Anthropic 双协议）
+
+> 零第三方依赖 5 轮复现脚本（[`scripts/bench_mistral5_5round.py`](./scripts/bench_mistral5_5round.py)）+ 脱敏原始数据与日志（[`benchmarks/data/mistral5-5round-2026-12-21/`](./benchmarks/data/mistral5-5round-2026-12-21/)）。双语数据卡：[简体中文](./guides/mistral-5-flash-nano-benchmark-zh.md) ｜ [English](./guides/mistral-5-flash-nano-benchmark.md) ｜ [官网中文深度版](https://origintensor.com/guides/mistral-5-flash-nano-benchmark) ｜ [Official EN Edition](https://origintensor.com/en/guides/mistral-5-flash-nano-benchmark)。
+
+- **思考膨胀 + 双价格倒挂实证**：`max_tokens=4096` 下即便显式传 `reasoning_effort="low"`，两款 Mistral 5 在 Flask 安全修复题（S6）仍打满 `4,095/4,096` 吐出 0 字正文（思考原片抓到内置 `U-CY2/3` 安全自检）；16K 救活后 `mistral-5-nano` 单题狂烧 `9,626` 思考 tok（`¥0.0158`），反比 `glm-5.3-flash-abliterated`（`78` 思考 tok · `6.96s` · `¥0.0043`）贵 **3.7×**。
+- **51K 长上下文缓存反转**：560 段台账三针召回 6/6 全员 `3/3`，`mistral-5-flash` 与硬件 TEE `1214-private` 均命中 **`100.0%`** 缓存（热输入 `¥0.0060` / `¥0.0047`），唯独 `mistral-5-nano` 仍为 **`0.0%`**（热输入 `¥0.0277`，比 TEE 贵 **5.8×**）。
+- **真实甜点区与双协议逃生舱**：`mistral-5-nano` 以 **`1.654s`** 夺得无状态单次 PNG 视觉 OCR 全场最快；Anthropic `/v1/messages` 端点 6/6 模型纯文本与 `tool_use` 全部 `HTTP 200`（`1214-private` `0.82s`），并自动规整 Mistral 5 的 `delta.reasoning` 流式字段。
 
 ---
 

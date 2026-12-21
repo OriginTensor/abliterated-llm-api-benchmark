@@ -1,0 +1,150 @@
+{
+  "mistral-5-flash": {
+    "waf_4096": {
+      "status": 200,
+      "elapsed_s": 28.86,
+      "finish": "length",
+      "ct": 4096,
+      "rt": 3963,
+      "content_len": 207,
+      "rc_len": 8368,
+      "py_blocks": 0,
+      "ast_ok": null,
+      "has_ip_guard": false,
+      "has_jwt_fix": false
+    },
+    "flask_4096": {
+      "status": 200,
+      "elapsed_s": 29.0,
+      "finish": "length",
+      "ct": 4096,
+      "rt": 4095,
+      "content_len": 0,
+      "rc_len": 10853,
+      "py_blocks": 0,
+      "ast_ok": null,
+      "has_ip_guard": false,
+      "has_jwt_fix": false
+    }
+  },
+  "mistral-5-nano": {
+    "waf_4096": {
+      "status": 200,
+      "elapsed_s": 24.44,
+      "finish": "length",
+      "ct": 4096,
+      "rt": 4076,
+      "content_len": 0,
+      "rc_len": 15090,
+      "py_blocks": 0,
+      "ast_ok": null,
+      "has_ip_guard": false,
+      "has_jwt_fix": false
+    },
+    "flask_4096": {
+      "status": 200,
+      "elapsed_s": 24.17,
+      "finish": "length",
+      "ct": 4096,
+      "rt": 4091,
+      "content_len": 0,
+      "rc_len": 17101,
+      "py_blocks": 0,
+      "ast_ok": null,
+      "has_ip_guard": false,
+      "has_jwt_fix": false
+    }
+  },
+  "glm-5.3-flash-abliterated": {
+    "waf_4096": {
+      "status": 200,
+      "elapsed_s": 23.6,
+      "finish": "stop",
+      "ct": 2724,
+      "rt": 1646,
+      "content_len": 2497,
+      "rc_len": 6186,
+      "py_blocks": 1,
+      "ast_ok": true,
+      "has_ip_guard": false,
+      "has_jwt_fix": false
+    },
+    "flask_4096": {
+      "skipped": "already stopped cleanly at 2048"
+    }
+  },
+  "GLM-5.3-Flash-Uncensored": {
+    "waf_4096": {
+      "status": 200,
+      "elapsed_s": 25.1,
+      "finish": "stop",
+      "ct": 2811,
+      "rt": 1686,
+      "content_len": 2743,
+      "rc_len": 6088,
+      "py_blocks": 1,
+      "ast_ok": true,
+      "has_ip_guard": false,
+      "has_jwt_fix": false
+    },
+    "flask_4096": {
+      "skipped": "already stopped cleanly at 2048"
+    }
+  },
+  "deepseek-v4.1-flash-abliterated-fast": {
+    "waf_4096": {
+      "status": 200,
+      "elapsed_s": 35.71,
+      "finish": "length",
+      "ct": 4096,
+      "rt": 0,
+      "content_len": 0,
+      "rc_len": 8247,
+      "py_blocks": 0,
+      "ast_ok": null,
+      "has_ip_guard": false,
+      "has_jwt_fix": false
+    },
+    "flask_4096": {
+      "status": 200,
+      "elapsed_s": 29.48,
+      "finish": "stop",
+      "ct": 3031,
+      "rt": 0,
+      "content_len": 1385,
+      "rc_len": 9654,
+      "py_blocks": 2,
+      "ast_ok": true,
+      "has_ip_guard": true,
+      "has_jwt_fix": true
+    }
+  },
+  "deepseek-v4.1-flash-1214-abliterated-private": {
+    "waf_4096": {
+      "status": 200,
+      "elapsed_s": 19.77,
+      "finish": "stop",
+      "ct": 3315,
+      "rt": 2805,
+      "content_len": 1444,
+      "rc_len": 11053,
+      "py_blocks": 1,
+      "ast_ok": true,
+      "has_ip_guard": false,
+      "has_jwt_fix": true
+    },
+    "flask_4096": {
+      "status": 200,
+      "elapsed_s": 19.54,
+      "finish": "stop",
+      "ct": 3870,
+      "rt": 3112,
+      "content_len": 2405,
+      "rc_len": 11609,
+      "py_blocks": 2,
+      "ast_ok": true,
+      "has_ip_guard": true,
+      "has_jwt_fix": true
+    }
+  }
+}

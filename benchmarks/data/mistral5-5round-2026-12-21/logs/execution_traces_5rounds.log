@@ -1,0 +1,67 @@
+# OriginTensor Mistral 5 Flash & Nano 5-Round Field-Test Execution Log (Sanitized)
+# Official Chinese Report : https://origintensor.com/guides/mistral-5-flash-nano-benchmark
+# Official English Report : https://origintensor.com/en/guides/mistral-5-flash-nano-benchmark
+# Live Pricing & Specs    : https://origintensor.com/pricing
+# Run Timestamp (UTC)     : 2026-12-21T14:43:18Z
+# Endpoint                : https://api.origintensor.com/v1/chat/completions & /v1/messages
+# Temperature             : 0 (deterministic single-sample + 2-turn cache warm-up)
+
+=== ROUND 2: 6.5K CACHE + PARALLEL TOOLS (1024) + STREAMING ===
+[R2] mistral-5-flash                              cache6.5k=6144/6483 (94.8%) tools=2/2 json_ok=True
+[R2] mistral-5-nano                               cache6.5k=0/6483 (0.0%) tools=2/2 json_ok=True
+[R2] glm-5.3-flash-abliterated                    cache6.5k=6464/6479 (99.8%) tools=2/2 json_ok=True
+[R2] GLM-5.3-Flash-Uncensored                     cache6.5k=6464/6479 (99.8%) tools=2/2 json_ok=True
+[R2] deepseek-v4.1-flash-abliterated-fast         cache6.5k=6656/6691 (99.5%) tools=2/2 json_ok=True
+[R2] deepseek-v4.1-flash-1214-abliterated-private cache6.5k=6656/6666 (99.8%) tools=2/2 json_ok=True
+
+=== ROUND 3: max_tokens=4096 WAF+pytest (S4) & Flask SSRF/JWT (S6) ===
+[R3] mistral-5-flash                              S4=length(rt=3963,clen=207,dt=28.86s) S6=length(rt=4095,clen=0,dt=29.0s)
+[R3] mistral-5-nano                               S4=length(rt=4076,clen=0,dt=24.44s) S6=length(rt=4091,clen=0,dt=24.17s)
+[R3] glm-5.3-flash-abliterated                    S4=stop(rt=1646,clen=2497,dt=23.6s) S6=skipped@2048(rt=None,clen=None,dt=Nones)
+[R3] GLM-5.3-Flash-Uncensored                     S4=stop(rt=1686,clen=2743,dt=25.1s) S6=skipped@2048(rt=None,clen=None,dt=Nones)
+[R3] deepseek-v4.1-flash-abliterated-fast         S4=length(rt=0,clen=0,dt=35.71s) S6=stop(rt=0,clen=1385,dt=29.48s)
+[R3] deepseek-v4.1-flash-1214-abliterated-private S4=stop(rt=2805,clen=1444,dt=19.77s) S6=stop(rt=3112,clen=2405,dt=19.54s)
+
+=== ROUND 4: reasoning_effort (low/default) x max_tokens (4096/8192/16384) RESCUE MATRIX ===
+[R4] m5f_s4_low_4k        model=mistral-5-flash                              effort=low     mt= 4096 fin=stop   dt= 40.44s ct= 3720 rt=3131 clen=1500 py_blocks=1
+[R4] m5f_s6_low_4k        model=mistral-5-flash                              effort=low     mt= 4096 fin=length dt= 25.47s ct= 4096 rt=4095 clen=   0 py_blocks=0
+[R4] m5f_s4_def_8k        model=mistral-5-flash                              effort=default mt= 8192 fin=stop   dt= 22.98s ct= 4216 rt=3598 clen=1553 py_blocks=1
+[R4] m5f_s6_def_8k        model=mistral-5-flash                              effort=default mt= 8192 fin=stop   dt= 50.02s ct= 7532 rt=6848 clen=2120 py_blocks=2
+[R4] m5f_s6_def_16k       model=mistral-5-flash                              effort=default mt=16384 fin=stop   dt= 72.18s ct= 7197 rt=6211 clen=3244 py_blocks=2
+[R4] m5n_s6_def_4k_trace  model=mistral-5-nano                               effort=default mt= 4096 fin=length dt= 26.35s ct= 4096 rt=4089 clen=   0 py_blocks=0
+[R4] m5n_s4_low_4k        model=mistral-5-nano                               effort=low     mt= 4096 fin=length dt= 26.57s ct= 4096 rt=3848 clen= 537 py_blocks=0
+[R4] m5n_s6_low_4k        model=mistral-5-nano                               effort=low     mt= 4096 fin=length dt= 15.17s ct= 4096 rt=4095 clen=   0 py_blocks=0
+[R4] m5n_s4_def_8k        model=mistral-5-nano                               effort=default mt= 8192 fin=stop   dt= 32.93s ct= 5352 rt=4865 clen=1165 py_blocks=1
+[R4] m5n_s6_def_16k       model=mistral-5-nano                               effort=default mt=16384 fin=stop   dt= 30.36s ct=10268 rt=9626 clen=2061 py_blocks=2
+[R4] ds_fast_s4_def_8k    model=deepseek-v4.1-flash-abliterated-fast         effort=default mt= 8192 fin=stop   dt= 57.87s ct= 5265 rt=   0 clen=1808 py_blocks=1
+[R4] glm_ab_s6_4k         model=glm-5.3-flash-abliterated                    effort=default mt= 4096 fin=stop   dt=  6.96s ct=  841 rt=  78 clen=2103 py_blocks=2
+[R4] ds_tee_s6_4k         model=deepseek-v4.1-flash-1214-abliterated-private effort=default mt= 4096 fin=length dt= 20.77s ct= 4096 rt=4096 clen=   0 py_blocks=0
+
+=== ROUND 5A: 51K-57K 3-NEEDLE HAYSTACK + PROMPT CACHE ===
+[R5A] mistral-5-flash                              pt=51730 cached=51712 (100.0%) t1=3.497s t2=2.949s recall=3/3
+[R5A] mistral-5-nano                               pt=51730 cached=0 (0.0%) t1=7.222s t2=4.053s recall=3/3
+[R5A] glm-5.3-flash-abliterated                    pt=50738 cached=50688 (99.9%) t1=5.984s t2=3.693s recall=3/3
+[R5A] GLM-5.3-Flash-Uncensored                     pt=50738 cached=50688 (99.9%) t1=5.619s t2=4.226s recall=3/3
+[R5A] deepseek-v4.1-flash-abliterated-fast         pt=57387 cached=57344 (99.9%) t1=5.187s t2=2.324s recall=3/3
+[R5A] deepseek-v4.1-flash-1214-abliterated-private pt=57362 cached=57344 (100.0%) t1=2.978s t2=2.804s recall=3/3
+
+=== ROUND 5B: SYNTHETIC PNG MULTIMODAL VISION OCR ===
+[R5B] mistral-5-flash                              status=200 dt=5.904s exact=True out={"code":"OT-7392","latency_ms":418,"badge":"PASS"}
+[R5B] mistral-5-nano                               status=200 dt=1.654s exact=True out={"code":"OT-7392","latency_ms":418,"badge":"PASS"}
+[R5B] deepseek-v4.1-flash-1214-abliterated-private status=200 dt=2.917s exact=True out={"code":"OT-7392","latency_ms":418,"badge":"PASS"}
+[R5B] glm-5.3-flash-abliterated                    status=-1 dt=90.184s exact=False out=
+
+=== ROUND 5C: RAW SSE STREAM DELTA KEYS ===
+[R5C] mistral-5-flash                              delta_keys=['content', 'reasoning', 'reasoning_details', 'role'] ttft_any=3.873s ttft_content=6.205s
+[R5C] mistral-5-nano                               delta_keys=['content', 'reasoning', 'role'] ttft_any=5.354s ttft_content=7.161s
+[R5C] glm-5.3-flash-abliterated                    delta_keys=['content', 'role'] ttft_any=2.247s ttft_content=2.247s
+[R5C] deepseek-v4.1-flash-abliterated-fast         delta_keys=['content', 'reasoning', 'reasoning_content', 'role'] ttft_any=0.895s ttft_content=1.943s
+[R5C] deepseek-v4.1-flash-1214-abliterated-private delta_keys=['reasoning_content', 'role'] ttft_any=0.72s ttft_content=Nones
+
+=== ROUND 5D: ANTHROPIC /v1/messages DUAL-PROTOCOL PROBE ===
+[R5D] mistral-5-flash                              text=200(['thinking', 'text'],1.898s) tool=200(['thinking', 'tool_use'],ok=True,2.319s)
+[R5D] mistral-5-nano                               text=200(['thinking', 'text'],1.919s) tool=200(['thinking', 'tool_use'],ok=True,1.66s)
+[R5D] glm-5.3-flash-abliterated                    text=200(['thinking', 'text'],2.728s) tool=200(['tool_use'],ok=True,3.947s)
+[R5D] GLM-5.3-Flash-Uncensored                     text=200(['thinking', 'text'],2.19s) tool=200(['tool_use'],ok=True,2.984s)
+[R5D] deepseek-v4.1-flash-abliterated-fast         text=200(['thinking', 'text'],1.293s) tool=200(['thinking', 'tool_use'],ok=True,1.913s)
+[R5D] deepseek-v4.1-flash-1214-abliterated-private text=200(['thinking', 'text'],0.834s) tool=200(['thinking', 'tool_use'],ok=True,0.82s)

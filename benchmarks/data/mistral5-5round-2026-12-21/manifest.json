@@ -1,0 +1,38 @@
+{
+  "benchmark": "Mistral 5 Flash & Nano vs Abliterated & Hardware-TEE Open-Weight APIs (5-Round Field Test)",
+  "date": "2026-12-21",
+  "endpoint": "https://api.origintensor.com/v1/chat/completions",
+  "anthropic_endpoint": "https://api.origintensor.com/v1/messages",
+  "models": [
+    "mistral-5-flash",
+    "mistral-5-nano",
+    "glm-5.3-flash-abliterated",
+    "GLM-5.3-Flash-Uncensored",
+    "deepseek-v4.1-flash-abliterated-fast",
+    "deepseek-v4.1-flash-1214-abliterated-private"
+  ],
+  "rounds": {
+    "R1_R2": "Two-shot Hi prompt_tokens drift check, 2K & 6.5K prefix cache, parallel 2-tool calls (300 vs 1024), streaming TTFT/TPS, 3-item offline risk JSON batch",
+    "R3": "max_tokens=4096 WAF+pytest (S4) & Flask JWT+SSRF (S6) delivery stress",
+    "R4": "reasoning_effort (low/default) x max_tokens (4096/8192/16384) rescue matrix, raw U-CY2/3 reasoning trace capture, strict Python AST & security diff audit",
+    "R5A": "50.7K-57.4K 3-needle operational ledger recall + cold/warm Prompt Cache economics",
+    "R5B": "Deterministic synthetic 480x180 PNG status-card multimodal vision OCR probe",
+    "R5C": "Raw OpenAI SSE wire-frame capture across all 4 reasoning delta schemas",
+    "R5D": "Anthropic /v1/messages dual-protocol text + tool_use compatibility probe"
+  },
+  "files": [
+    "round2_baseline_sanitized.json",
+    "round3_4096_sanitized.json",
+    "round45_rescue_longctx_vision_sse_anthropic_sanitized.json",
+    "logs/execution_traces_5rounds.log"
+  ],
+  "script": "scripts/bench_mistral5_5round.py",
+  "reports": {
+    "zh_summary_card": "guides/mistral-5-flash-nano-benchmark-zh.md",
+    "en_summary_card": "guides/mistral-5-flash-nano-benchmark.md",
+    "zh_web_canonical": "https://origintensor.com/guides/mistral-5-flash-nano-benchmark",
+    "en_web_canonical": "https://origintensor.com/en/guides/mistral-5-flash-nano-benchmark",
+    "live_pricing": "https://origintensor.com/pricing",
+    "cache_calculator": "https://origintensor.com/tools/llm-cache-cost-calculator"
+  }
+}
