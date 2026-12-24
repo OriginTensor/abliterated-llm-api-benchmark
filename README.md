@@ -86,6 +86,7 @@ python3 scripts/verify_tee_attestation.py --model glm-5.3-uncensored-private
 
 ### 1. 深度横向评测 (`benchmarks/`)
 
+- [GLM-5.4 消融微调版真实沙箱实测数据卡（`glm-5.4-abliterated`）](./guides/glm-5-4-abliterated-benchmark-zh.md)（[English](./guides/glm-5-4-abliterated-benchmark.md) · [中文官网完整报告](https://origintensor.com/guides/glm-5-4-abliterated-benchmark)）—— 对照官方 `glm-5.4` 等 5 款 ZDR 旗舰，实证反向 `reasoning_effort` 定律（GLM-5.4 开 `high` 逆转 `20/20`，DeepSeek 1214 收 `low` `15.26s` 拿 `12/12`）、输出直降 `38.5%`、35K 缓存 `99.62%` 零跌穿与 6 档零 400 规整（[可复现脚本](./scripts/bench_glm54_abliterated.py) · [脱敏 JSON/日志](./benchmarks/data/glm54-abliterated-2026-12-25/)）。
 - [Qwen4 35B-A3B 生产实测摘要（`qwen4-35b-a3b` / `qwen4-35b-a3b-uncensored`）](./benchmarks/qwen4-35b-a3b-benchmark-review.md) —— 输入 **¥0.50/1M**、44K 审计日志检索 100% 召回仅 **¥0.022**、缓存命中直降 **77.5%**、Python 限流器 8/8 满分，附 OpenAI `/v1/chat/completions` vs Anthropic `/v1/messages` 工具调用实测与 `NO_ZDR` 隐私边界说明（[可复现脚本](./scripts/bench_qwen4_35b_a3b.py)）。
 - [Amazon Ergo 1.0 多维度深度实测：97% 缓存暴省、500+ tok/s 爆发与「思考死循环」避坑](./benchmarks/amazon-ergo-1-0-benchmark-review.md) —— **99.88% 缓存命中、Claude Code 原生直连、43K 长上下文捞针全中**，附 `max_tokens=16384` 防思考截断铁律。
 - [TEE 硬件级机密计算 vs 无状态零留存（ZDR）120K 长上下文实测](./benchmarks/tee-vs-zero-log-120k-benchmark.md) —— 118K 上下文对比 ZDR 高速池（**99.2% 缓存命中、单轮 ¥0.032**）与共享 TEE 节点冷启动延迟。

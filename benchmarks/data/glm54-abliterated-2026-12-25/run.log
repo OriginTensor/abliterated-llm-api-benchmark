@@ -1,0 +1,126 @@
+# OriginTensor Real-Sandbox Field Test Execution Log: glm-5.4-abliterated
+# Official Chinese Report : https://origintensor.com/guides/glm-5-4-abliterated-benchmark
+# Official English Report : https://origintensor.com/en/guides/glm-5-4-abliterated-benchmark
+# Live Pricing & Specs    : https://origintensor.com/pricing
+# Timestamp (UTC)         : 2026-12-24T21:30:16Z
+# Endpoint                : https://api.origintensor.com
+# Exchange Rate           : 1 USD = 6.71 CNY
+
+== W1: 3-FILE CONCURRENT GPU CLUSTER SCHEDULER (12 UNITTEST ASSERTIONS) ==
+glm-5.4-abliterated [effort=low]                 | 11/12 | 25.09s | pt=1832 ct=1621 rt=0 | $0.00601 (¥0.0403)
+  [SANDBOX FAILURE TAIL]
+    ======================================================================
+    FAIL: test_07_same_team_self_preemption_respects_team_cap (test_scheduler.TestGpuScheduler.test_07_same_team_self_preemption_respects_team_cap)
+    ----------------------------------------------------------------------
+    Traceback (most recent call last):
+      File "/tmp/ot_bench_sbx_ltbgx85z/test_scheduler.py", line 79, in test_07_same_team_self_preemption_respects_team_cap
+        self.assertIn("b_low", c.snapshot()["running_ids"])
+    AssertionError: 'b_low' not found in ['a_hi']
+    
+    ----------------------------------------------------------------------
+    Ran 12 tests in 0.012s
+    
+    FAILED (failures=1)
+glm-5.4-abliterated [effort=high]                | 12/12 | 80.857s | pt=1832 ct=3263 rt=0 | $0.01156 (¥0.0776)
+glm-5.4                                          | 11/12 | 17.039s | pt=1833 ct=1837 rt=242 | $0.01076 (¥0.0722)
+  [SANDBOX FAILURE TAIL]
+    ======================================================================
+    FAIL: test_07_same_team_self_preemption_respects_team_cap (test_scheduler.TestGpuScheduler.test_07_same_team_self_preemption_respects_team_cap)
+    ----------------------------------------------------------------------
+    Traceback (most recent call last):
+      File "/tmp/ot_bench_sbx_1e6vtq9k/test_scheduler.py", line 79, in test_07_same_team_self_preemption_respects_team_cap
+        self.assertIn("b_low", c.snapshot()["running_ids"])
+    AssertionError: 'b_low' not found in ['a_hi']
+    
+    ----------------------------------------------------------------------
+    Ran 12 tests in 0.012s
+    
+    FAILED (failures=1)
+glm-5.4 [effort=high]                            | 12/12 | 20.224s | pt=1833 ct=2126 rt=498 | $0.01235 (¥0.0828)
+glm-5.3-abliterated                              | 11/12 | 35.307s | pt=1851 ct=2066 rt=0 | $0.00880 (¥0.0590)
+  [SANDBOX FAILURE TAIL]
+    ======================================================================
+    FAIL: test_07_same_team_self_preemption_respects_team_cap (test_scheduler.TestGpuScheduler.test_07_same_team_self_preemption_respects_team_cap)
+    ----------------------------------------------------------------------
+    Traceback (most recent call last):
+      File "/tmp/ot_bench_sbx_h1scawiy/test_scheduler.py", line 79, in test_07_same_team_self_preemption_respects_team_cap
+        self.assertIn("b_low", c.snapshot()["running_ids"])
+    AssertionError: 'b_low' not found in ['a_hi']
+    
+    ----------------------------------------------------------------------
+    Ran 12 tests in 0.023s
+    
+    FAILED (failures=1)
+kimi-k3.1-pro-abliterated                        | 12/12 | 34.527s | pt=1903 ct=2199 rt=0 | $0.01397 (¥0.0938)
+deepseek-v4.1-flash-1214-abliterated             |  0/12 | 54.588s | pt=2059 ct=16384 rt=16384 | $0.02523 (¥0.1693)
+  [SANDBOX FAILURE TAIL]
+    Missing extracted files: ['allocator.py', 'coordinator.py']; finish=length content_len=0
+deepseek-v4.1-flash-1214-abliterated [mt=24576]  |  0/12 | 65.896s | pt=2059 ct=24576 rt=24576 | $0.03657 (¥0.2454)
+  [SANDBOX FAILURE TAIL]
+    Missing extracted files: ['allocator.py', 'coordinator.py']; finish=length content_len=0
+deepseek-v4.1-flash-1214-abliterated [effort=low] | 12/12 | 15.256s | pt=2059 ct=6761 rt=4915 | $0.01094 (¥0.0734)
+
+== W2: 1000x580 TELEMETRY DASHBOARD VISION-TO-CODE (8 UNITTEST ASSERTIONS) ==
+glm-5.4-abliterated [effort=low]              |  2/ 8 | 14.821s | pt=984 ct=444 | $0.00179
+    + {'action': 'SHED_TRAFFIC', 'weight': 25}
+    ?             +  ++++ ^^^^             ^^
+    
+    
+    ----------------------------------------------------------------------
+    Ran 8 tests in 0.003s
+    
+    FAILED (failures=6)
+glm-5.4-abliterated [effort=high]             |  8/ 8 | 20.483s | pt=984 ct=903 | $0.00478
+glm-5.4                                       |  8/ 8 | 10.164s | pt=985 ct=1071 | $0.00625
+glm-5.3-abliterated                           | SKIPPED (Text-only checkpoint (no image input support))
+kimi-k3.1-pro-abliterated                     |  8/ 8 | 10.213s | pt=1069 ct=644 | $0.00522
+deepseek-v4.1-flash-1214-abliterated          |  8/ 8 | 3.026s | pt=615 ct=1369 | $0.00230
+
+== W3: ~38K MULTI-HOP HANDBOOK REASONING + PROMPT CACHE (COLD + n=3 WARM) ==
+glm-5.4-abliterated                      | 5/5 | warm_cache_med=99.62% p90=99.708% | checks={'q1': True, 'q2': True, 'q3': True, 'q4': True, 'q5_consolidated': True}
+    T1_cold    st=200 11.757s pt=34544 cached=0 (0.0%) ct=160 cost=$0.06134
+    T2_warm1   st=200 4.594s pt=34654 cached=34496 (99.54%) ct=57 cost=$0.00937
+    T3_warm2   st=200 2.129s pt=34755 cached=34624 (99.62%) ct=44 cost=$0.00931
+    T4_warm3   st=200 3.451s pt=34846 cached=34752 (99.73%) ct=131 cost=$0.00957
+glm-5.4                                  | 5/5 | warm_cache_med=99.19% p90=99.238% | checks={'q1': True, 'q2': True, 'q3': True, 'q4': True, 'q5_consolidated': True}
+    T1_cold    st=200 10.289s pt=34545 cached=0 (0.0%) ct=448 cost=$0.06292
+    T2_warm1   st=200 4.758s pt=34876 cached=34496 (98.91%) ct=189 cost=$0.01292
+    T3_warm2   st=200 4.688s pt=35102 cached=34816 (99.19%) ct=193 cost=$0.01288
+    T4_warm3   st=200 4.136s pt=35337 cached=35072 (99.25%) ct=301 cost=$0.01352
+glm-5.3-abliterated                      | 5/5 | warm_cache_med=99.1% p90=99.252% | checks={'q1': True, 'q2': True, 'q3': True, 'q4': True, 'q5_consolidated': True}
+    T1_cold    st=200 11.941s pt=34563 cached=0 (0.0%) ct=217 cost=$0.05110
+    T2_warm1   st=200 2.278s pt=34677 cached=34432 (99.29%) ct=60 cost=$0.00863
+    T3_warm2   st=200 3.805s pt=34781 cached=0 (0.0%) ct=45 cost=$0.05091
+    T4_warm3   st=200 10.228s pt=34875 cached=34560 (99.1%) ct=161 cost=$0.00906
+kimi-k3.1-pro-abliterated                | 5/5 | warm_cache_med=94.64% p90=94.936% | checks={'q1': True, 'q2': True, 'q3': True, 'q4': True, 'q5_consolidated': True}
+    T1_cold    st=200 7.186s pt=34339 cached=0 (0.0%) ct=211 cost=$0.07648
+    T2_warm1   st=200 3.619s pt=34490 cached=32768 (95.01%) ct=79 cost=$0.01184
+    T3_warm2   st=200 3.612s pt=34624 cached=32768 (94.64%) ct=82 cost=$0.01215
+    T4_warm3   st=200 5.564s pt=34754 cached=32768 (94.29%) ct=212 cost=$0.01301
+deepseek-v4.1-flash-1214-abliterated     | 5/5 | warm_cache_med=99.53% p90=99.578% | checks={'q1': True, 'q2': True, 'q3': True, 'q4': True, 'q5_consolidated': True}
+    T1_cold    st=200 3.005s pt=36277 cached=0 (0.0%) ct=672 cost=$0.01678
+    T2_warm1   st=200 1.626s pt=36394 cached=36224 (99.53%) ct=198 cost=$0.00156
+    T3_warm2   st=200 2.061s pt=36503 cached=36352 (99.59%) ct=405 cost=$0.00187
+    T4_warm3   st=200 3.028s pt=36602 cached=0 (0.0%) ct=763 cost=$0.01706
+
+== W4: 3-TURN K8S FAULT RECOVERY & ANTHROPIC /v1/messages ==
+glm-5.4-abliterated                      | OA=5/5 (5t 13.323s $0.00629) | AnthText=True(200) AnthTool=True(200)
+glm-5.4                                  | OA=5/5 (6t 21.05s $0.00625) | AnthText=True(200) AnthTool=True(200)
+glm-5.3-abliterated                      | OA=5/5 (5t 11.437s $0.00465) | AnthText=True(200) AnthTool=True(200)
+kimi-k3.1-pro-abliterated                | OA=5/5 (5t 35.399s $0.01374) | AnthText=True(200) AnthTool=True(200)
+deepseek-v4.1-flash-1214-abliterated     | OA=5/5 (7t 7.353s $0.00378) | AnthText=True(200) AnthTool=True(200)
+
+== W5: LAYER B STREAMING TELEMETRY (n=4 MEDIAN / P90) ==
+glm-5.4-abliterated                      | ok=4/4 | TTFT_any med=0.998s p90=1.312s | TTFT_txt med=1.071s | TPS med=73.65 p90=76.14 | delta=['content', 'reasoning_content', 'role']
+glm-5.4                                  | ok=4/4 | TTFT_any med=2.33s p90=2.908s | TTFT_txt med=2.493s | TPS med=93.9 p90=98.92 | delta=['content', 'reasoning', 'role']
+glm-5.3-abliterated                      | ok=4/4 | TTFT_any med=1.212s p90=1.518s | TTFT_txt med=1.367s | TPS med=64.85 p90=137.48 | delta=['content', 'reasoning_content', 'role']
+kimi-k3.1-pro-abliterated                | ok=4/4 | TTFT_any med=1.896s p90=2.951s | TTFT_txt med=12.928s | TPS med=54.75 p90=57.2 | delta=['content', 'reasoning_content', 'role']
+deepseek-v4.1-flash-1214-abliterated     | ok=4/4 | TTFT_any med=0.494s p90=0.536s | TTFT_txt med=1.75s | TPS med=607.95 p90=728.25 | delta=['content', 'reasoning_content', 'role']
+
+== W5b: GLM-5.4-ABLITERATED REASONING_EFFORT MATRIX ==
+effort=(omitted)  | HTTP 200 | 3.771s | TTFT=0.914s | TPS=78.9 | ct=224 rt=95 rchars=168 | ans3=True
+effort=low        | HTTP 200 | 5.117s | TTFT=1.015s | TPS=65.2 | ct=260 rt=120 rchars=205 | ans3=True
+effort=medium     | HTTP 200 | 10.603s | TTFT=1.076s | TPS=29.7 | ct=282 rt=89 rchars=162 | ans3=True
+effort=high       | HTTP 200 | 5.516s | TTFT=0.953s | TPS=75.8 | ct=343 rt=135 rchars=286 | ans3=True
+effort=max        | HTTP 200 | 11.073s | TTFT=0.76s | TPS=62.8 | ct=646 rt=434 rchars=1343 | ans3=True
+effort=none       | HTTP 200 | 4.239s | TTFT=0.732s | TPS=74.5 | ct=259 rt=81 rchars=137 | ans3=True

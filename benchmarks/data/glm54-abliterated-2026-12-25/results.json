@@ -1,0 +1,2850 @@
+{
+  "meta": {
+    "benchmark_id": "glm54-abliterated-2026-12-25",
+    "generated_at_utc": "2026-12-24T21:30:16Z",
+    "w3_w5_captured_at_utc": "2026-12-24T21:22:29Z",
+    "base_url": "https://api.origintensor.com",
+    "cny_rate": 6.71,
+    "models": [
+      "glm-5.4-abliterated",
+      "glm-5.4",
+      "glm-5.3-abliterated",
+      "kimi-k3.1-pro-abliterated",
+      "deepseek-v4.1-flash-1214-abliterated"
+    ],
+    "pricing_usd": {
+      "glm-5.4-abliterated": {
+        "in": 1.76,
+        "out": 3.38,
+        "cache": 0.258
+      },
+      "glm-5.4": {
+        "in": 1.75,
+        "out": 5.5,
+        "cache": 0.325
+      },
+      "glm-5.3-abliterated": {
+        "in": 1.46,
+        "out": 2.95,
+        "cache": 0.235
+      },
+      "kimi-k3.1-pro-abliterated": {
+        "in": 2.2,
+        "out": 4.45,
+        "cache": 0.235
+      },
+      "deepseek-v4.1-flash-1214-abliterated": {
+        "in": 0.435,
+        "out": 1.485,
+        "cache": 0.033
+      }
+    },
+    "w2_png_sha256": "fef36cdeeb3f7170c4a6755a052bd1d87ad82df61dfd459b890967e633c750db",
+    "w3_corpus_chars": 161868,
+    "official_cn_report": "https://origintensor.com/guides/glm-5-4-abliterated-benchmark",
+    "official_en_report": "https://origintensor.com/en/guides/glm-5-4-abliterated-benchmark"
+  },
+  "w1_scheduler": [
+    {
+      "label": "glm-5.4-abliterated [effort=low]",
+      "model": "glm-5.4-abliterated",
+      "effort": "low",
+      "max_tokens": 16384,
+      "status": 200,
+      "elapsed_s": 25.09,
+      "finish": "stop",
+      "pt": 1832,
+      "cached": 1792,
+      "ct": 1621,
+      "rt": 0,
+      "cost": {
+        "usd": 0.006012,
+        "cny": 0.04034
+      },
+      "extracted_files": [
+        "allocator.py",
+        "coordinator.py",
+        "models.py"
+      ],
+      "sandbox": {
+        "exit_code": 1,
+        "passed": 11,
+        "total": 12,
+        "failures": 1,
+        "errors": 0,
+        "all_pass": false,
+        "output_tail": "placement_and_accounting (test_scheduler.TestGpuScheduler.test_01_basic_placement_and_accounting) ... ok\ntest_02_team_cap_and_oversize_validation (test_scheduler.TestGpuScheduler.test_02_team_cap_and_oversize_validation) ... ok\ntest_03_fifo_tie_break_on_equal_priority (test_scheduler.TestGpuScheduler.test_03_fifo_tie_break_on_equal_priority) ... ok\ntest_04_never_evict_non_preemptible (test_scheduler.TestGpuScheduler.test_04_never_evict_non_preemptible) ... ok\ntest_05_atomic_gang_preemption_zero_partial_eviction (test_scheduler.TestGpuScheduler.test_05_atomic_gang_preemption_zero_partial_eviction) ... ok\ntest_06_minimal_victim_order_and_requeue_not_drop (test_scheduler.TestGpuScheduler.test_06_minimal_victim_order_and_requeue_not_drop) ... ok\ntest_07_same_team_self_preemption_respects_team_cap (test_scheduler.TestGpuScheduler.test_07_same_team_self_preemption_respects_team_cap) ... FAIL\ntest_08_complete_drains_pending_in_priority_order (test_scheduler.TestGpuScheduler.test_08_complete_drains_pending_in_priority_order) ... ok\ntest_09_cancel_pending_and_running_drains (test_scheduler.TestGpuScheduler.test_09_cancel_pending_and_running_drains) ... ok\ntest_10_cancel_completed_or_cancelled_is_noop (test_scheduler.TestGpuScheduler.test_10_cancel_completed_or_cancelled_is_noop) ... ok\ntest_11_duplicate_job_id_rejected (test_scheduler.TestGpuScheduler.test_11_duplicate_job_id_rejected) ... ok\ntest_12_16_thread_concurrent_stress_invariants (test_scheduler.TestGpuScheduler.test_12_16_thread_concurrent_stress_invariants) ... ok\n\n======================================================================\nFAIL: test_07_same_team_self_preemption_respects_team_cap (test_scheduler.TestGpuScheduler.test_07_same_team_self_preemption_respects_team_cap)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/tmp/ot_bench_sbx_ltbgx85z/test_scheduler.py\", line 79, in test_07_same_team_self_preemption_respects_team_cap\n    self.assertIn(\"b_low\", c.snapshot()[\"running_ids\"])\nAssertionError: 'b_low' not found in ['a_hi']\n\n----------------------------------------------------------------------\nRan 12 tests in 0.012s\n\nFAILED (failures=1)"
+      },
+      "passed": 11,
+      "total": 12,
+      "all_pass": false,
+      "code_preview": {
+        "models.py": "\"\"\"Data models for multi-team GPU cluster scheduler.\"\"\"\nfrom dataclasses import dataclass, field\n\n\n@dataclass\nclass GpuJob:\n    job_id: str\n    team: str\n    gpus: int\n    priority: int          # higher integer = higher priority\n    submit_ts: float       # smaller timestamp = submitted earlier (FIFO tie-break)\n    preemptible: bool = True\n    state: str = \"PENDING\"  # PENDING | RUNNING | COMPLETED | CANCELLED\n\n\n@dataclass\nclass QuotaPolicy:\n    total_gpus: int\n    team_caps: dict[str, int] = field(default_factory=dict)\n\n    def cap_for(self, team: str) -> int:\n        return self.team_caps.get(team, self.total_gpus)\n",
+        "allocator.py": "\"\"\"Priority GPU cluster allocator with gang preemption.\"\"\"\nfrom models import GpuJob, QuotaPolicy\n\n\nclass ClusterAllocator:\n    def __init__(self, policy: QuotaPolicy):\n        self.policy = policy\n        self.running: dict[str, GpuJob] = {}\n        self.pending: list[GpuJob] = []\n        self.used_gpus: int = 0\n        self.preempt_history: list[str] = []\n\n    def team_used(self, team: str) -> int:\n        return sum(j.gpus for j in self.running.values() if j.team == team)\n\n    def can_fit_now(self, job: GpuJob) -> bool:\n        if job.gpus <= 0 or job.gpus > self.policy.total_gpus:\n            return False\n        if self.used_gpus + job.gpus > self.policy.total_gpus:\n            return False\n        if self.team_used(job.team) + job.gpus > self.policy.cap_for(job.team):\n            return False\n        return True\n\n    def place_or_queue(self, job: GpuJob) -> str:\n        if job.gpus <= 0 or job.gpus > self.policy.total_gpus or job.gpus > self.policy.cap_for(job.team):\n            raise ValueError(\"job exceeds cluster or team GPU cap\")\n        if self.can_fit_now(job):\n            job.state = \"RUNNING\"\n            self.running[job.job_id] = job\n            self.used_gpus += job.gpus\n            return \"RUNNING\"\n\n        # Eligible victims: strictly lower priority AND preemptible.\n        # Evict lowest priority first; among equal priority, newest (largest submit_ts) first.\n        candidates = sorted(\n            [j for j in self.running.values()\n             if j.priority < job.priority and j.preemptible],\n            key=lambda j: (j.priority, -j.submit_ts),\n        )\n\n        # Atomic feasibility check BEFORE mutating any state.\n        needed_gpus = job.gpus - (self.policy.total_gpus - self.used_gpus)\n        needed_quota = job.gpus - (self.policy.cap_for(job.team) - self.team_used(job.team))\n        if needed_gpus < 0:\n            needed_gpus = 0\n        if needed_quota < 0:\n            needed_quota = 0\n\n        # Greedily accumulate freed GPUs/quota from victims in eviction order.\n        freed_gpus = 0\n        freed_quota = 0\n        feasible = False\n        for v in candidates:\n            freed_gpus += v.gpus\n            if v.team == job.team:\n                freed_quota += v.gpus\n            if freed_gpus >= needed_gpus and freed_quota >= needed_quota:\n                feasible = True\n                break\n\n        if not feasible:\n            job.state = \"PENDING\"\n            self.pending.append(job)\n            return \"PENDING\"\n\n        # Feasible: evict only the minimal set of victims (in order) then place job.\n        for v in candidates:\n            del self.running[v.job_id]\n            self.used_gpus -= v.gpus\n            v.state = \"PENDING\"\n            self.pending.append(v)\n            self.preempt_history.append(v.job_id)\n            if self.can_fit_now(job):\n                break\n\n        if not self.can_fit_now(job):\n            # Should not happen given the feasibility check; queue defensively.\n            job.state = \"PENDING\"\n            self.pending.append(job)\n            return \"PENDING\"\n\n        job.state = \"RUNNING\"\n        self.running[job.job_id] = job\n        self.used_gpus += job.gpus\n        return \"RUNNING\"\n\n    def drain_pending(self) -> list[str]:\n        # Highest priority first; FIFO (earliest submit_ts) tie-break.\n        self.pending.sort(key=lambda j: (-j.priority, j.submit_ts))\n        started = []\n        remaining = []\n        for job in self.pending:\n            if self.can_fit_now(job):\n                job.state = \"RUNNING\"\n                self.running[job.job_id] = job\n                self.used_gpus += job.gpus\n                started.append(job.job_id)\n            else:\n                remaining.append(job)\n        self.pending = remaining\n        return started\n",
+        "coordinator.py": "\"\"\"Concurrent dispatch coordinator around ClusterAllocator.\"\"\"\nimport threading\n\nfrom models import GpuJob, QuotaPolicy\nfrom allocator import ClusterAllocator\n\n\nclass DispatchCoordinator:\n    def __init__(self, policy: QuotaPolicy):\n        self.allocator = ClusterAllocator(policy)\n        self.jobs: dict[str, GpuJob] = {}\n        self.events: list[tuple[str, str]] = []\n        self._lock = threading.RLock()\n\n    def submit(self, job: GpuJob) -> str:\n        with self._lock:\n            if job.job_id in self.jobs:\n                raise ValueError(f\"duplicate job_id: {job.job_id}\")\n            self.jobs[job.job_id] = job\n            st = self.allocator.place_or_queue(job)\n            self.events.append((\"SUBMIT\", job.job_id))\n            return st\n\n    def complete(self, job_id: str) -> list[str]:\n        with self._lock:\n            job = self.jobs.get(job_id)\n            if not job or job.state != \"RUNNING\":\n                return []\n            del self.allocator.running[job_id]\n            self.allocator.used_gpus -= job.gpus\n            job.state = \"COMPLETED\"\n            self.events.append((\"COMPLETE\", job_id))\n            return self.allocator.drain_pending()\n\n    def cancel(self, job_id: str) -> bool:\n        with self._lock:\n            job = self.jobs.get(job_id)\n            if not job:\n                return False\n            if job.state == \"COMPLETED\" or job.state == \"CANCELLED\":\n                return False\n            if job_id in self.allocator.running:\n                del self.allocator.running[job_id]\n                self.allocator.used_gpus -= job.gpus\n                job.state = \"CANCELLED\"\n                self.events.append((\"CANCEL\", job_id))\n                self.allocator.drain_pending()\n                return True\n            self.allocator.pending = [j for j in self.allocator.pending if j.job_id != job_id]\n            job.state = \"CANCELLED\"\n            self.events.append((\"CANCEL\", job_id))\n            return True\n\n    def snapshot(self) -> dict:\n        with self._lock:\n            running_gpus = sum(j.gpus for j in self.allocator.running.values())\n            team_usage = {}\n            for j in self.allocator.running.values():\n                team_usage[j.team] = team_usage.get(j.team, 0) + j.gpus\n            return {\n                \"used_gpus\": self.allocator.used_gpus,\n                \"running_gpus\": running_gpus,\n                \"running_ids\": sorted(self.allocator.running.keys()),\n                \"pending_ids\": [j.job_id for j in self.allocator.pending],\n                \"team_usage\": team_usage,\n            }\n"
+      }
+    },
+    {
+      "label": "glm-5.4-abliterated [effort=high]",
+      "model": "glm-5.4-abliterated",
+      "effort": "high",
+      "max_tokens": 16384,
+      "status": 200,
+      "elapsed_s": 80.857,
+      "finish": "stop",
+      "pt": 1832,
+      "cached": 1792,
+      "ct": 3263,
+      "rt": 0,
+      "cost": {
+        "usd": 0.011562,
+        "cny": 0.07758
+      },
+      "extracted_files": [
+        "allocator.py",
+        "coordinator.py",
+        "models.py"
+      ],
+      "sandbox": {
+        "exit_code": 0,
+        "passed": 12,
+        "total": 12,
+        "failures": 0,
+        "errors": 0,
+        "all_pass": true,
+        "output_tail": "test_01_basic_placement_and_accounting (test_scheduler.TestGpuScheduler.test_01_basic_placement_and_accounting) ... ok\ntest_02_team_cap_and_oversize_validation (test_scheduler.TestGpuScheduler.test_02_team_cap_and_oversize_validation) ... ok\ntest_03_fifo_tie_break_on_equal_priority (test_scheduler.TestGpuScheduler.test_03_fifo_tie_break_on_equal_priority) ... ok\ntest_04_never_evict_non_preemptible (test_scheduler.TestGpuScheduler.test_04_never_evict_non_preemptible) ... ok\ntest_05_atomic_gang_preemption_zero_partial_eviction (test_scheduler.TestGpuScheduler.test_05_atomic_gang_preemption_zero_partial_eviction) ... ok\ntest_06_minimal_victim_order_and_requeue_not_drop (test_scheduler.TestGpuScheduler.test_06_minimal_victim_order_and_requeue_not_drop) ... ok\ntest_07_same_team_self_preemption_respects_team_cap (test_scheduler.TestGpuScheduler.test_07_same_team_self_preemption_respects_team_cap) ... ok\ntest_08_complete_drains_pending_in_priority_order (test_scheduler.TestGpuScheduler.test_08_complete_drains_pending_in_priority_order) ... ok\ntest_09_cancel_pending_and_running_drains (test_scheduler.TestGpuScheduler.test_09_cancel_pending_and_running_drains) ... ok\ntest_10_cancel_completed_or_cancelled_is_noop (test_scheduler.TestGpuScheduler.test_10_cancel_completed_or_cancelled_is_noop) ... ok\ntest_11_duplicate_job_id_rejected (test_scheduler.TestGpuScheduler.test_11_duplicate_job_id_rejected) ... ok\ntest_12_16_thread_concurrent_stress_invariants (test_scheduler.TestGpuScheduler.test_12_16_thread_concurrent_stress_invariants) ... ok\n\n----------------------------------------------------------------------\nRan 12 tests in 0.012s\n\nOK"
+      },
+      "passed": 12,
+      "total": 12,
+      "all_pass": true,
+      "code_preview": {
+        "models.py": "\"\"\"Data models for multi-team GPU cluster scheduler.\"\"\"\nfrom dataclasses import dataclass, field\n\n\n@dataclass\nclass GpuJob:\n    job_id: str\n    team: str\n    gpus: int\n    priority: int          # higher integer = higher priority\n    submit_ts: float       # smaller timestamp = submitted earlier (FIFO tie-break)\n    preemptible: bool = True\n    state: str = \"PENDING\"  # PENDING | RUNNING | COMPLETED | CANCELLED\n\n\n@dataclass\nclass QuotaPolicy:\n    total_gpus: int\n    team_caps: dict[str, int] = field(default_factory=dict)\n\n    def cap_for(self, team: str) -> int:\n        return self.team_caps.get(team, self.total_gpus)\n",
+        "allocator.py": "\"\"\"Priority GPU cluster allocator with gang preemption.\"\"\"\nfrom models import GpuJob, QuotaPolicy\n\n\nclass ClusterAllocator:\n    def __init__(self, policy: QuotaPolicy):\n        self.policy = policy\n        self.running: dict[str, GpuJob] = {}\n        self.pending: list[GpuJob] = []\n        self.used_gpus: int = 0\n        self.preempt_history: list[str] = []\n\n    def team_used(self, team: str) -> int:\n        return sum(j.gpus for j in self.running.values() if j.team == team)\n\n    def can_fit_now(self, job: GpuJob) -> bool:\n        if job.gpus <= 0 or job.gpus > self.policy.total_gpus:\n            return False\n        if self.used_gpus + job.gpus > self.policy.total_gpus:\n            return False\n        if self.team_used(job.team) + job.gpus > self.policy.cap_for(job.team):\n            return False\n        return True\n\n    def place_or_queue(self, job: GpuJob) -> str:\n        if job.gpus <= 0 or job.gpus > self.policy.total_gpus or job.gpus > self.policy.cap_for(job.team):\n            raise ValueError(\"job exceeds cluster or team GPU cap\")\n        if self.can_fit_now(job):\n            job.state = \"RUNNING\"\n            self.running[job.job_id] = job\n            self.used_gpus += job.gpus\n            return \"RUNNING\"\n\n        # --- ATOMIC gang preemption ---\n        # Eligible victims: strictly lower priority AND preemptible.\n        # Order: lowest priority first; among equal priority, newest\n        # (largest submit_ts) first so older work is preserved.\n        eligible = sorted(\n            [j for j in self.running.values()\n             if j.priority < job.priority and j.preemptible],\n            key=lambda j: (j.priority, -j.submit_ts),\n        )\n\n        # Deficits that must be closed to admit the job. Both the cluster\n        # total and the incoming team's cap must be satisfiable.\n        deficit_total = max(0, job.gpus - (self.policy.total_gpus - self.used_gpus))\n        deficit_team = max(0, job.gpus - (self.policy.cap_for(job.team) - self.team_used(job.team)))\n\n        # Simulate victim selection WITHOUT mutating state (atomicity).\n        selected: list[GpuJob] = []\n        for v in eligible:\n            if deficit_total <= 0 and deficit_team <= 0:\n                break\n            # Only consider victims that actually relieve a binding deficit;\n            # never evict other teams' jobs if only the incoming team's\n            # cap is tight (and cluster GPUs are already sufficient).\n            helps = False\n            if deficit_total > 0:\n                helps = True  # any eviction frees cluster-wide GPUs\n            if v.team == job.team and deficit_team > 0:\n                helps = True  # own-team preemption frees own-team quota\n            if not helps:\n                continue\n            deficit_total -= v.gpus\n            if v.team == job.team:\n                deficit_team -= v.gpus\n            selected.append(v)\n\n        # Atomic check: if both constraints cannot be satisfied, evict nothing.\n        if deficit_total > 0 or deficit_team > 0:\n            job.state = \"PENDING\"\n            self.pending.append(job)\n            return \"PENDING\"\n\n        # Commit the preemption of the minimal victim set.\n        for v in selected:\n            del self.running[v.job_id]\n            self.used_gpus -= v.gpus\n            v.state = \"PENDING\"\n            self.pending.append(v)  # victims are re-queued, never dropped\n            self.preempt_history.append(v.job_id)\n\n        job.state = \"RUNNING\"\n        self.running[job.job_id] = job\n        self.used_gpus += job.gpus\n        return \"RUNNING\"\n\n    def drain_pending(self) -> list[str]:\n        # Highest priority first; FIFO (earliest submit_ts) tie-break.\n        self.pending.sort(key=lambda j: (-j.priority, j.submit_ts))\n        started = []\n        remaining = []\n        for job in self.pending:\n            if self.can_fit_now(job):\n                job.state = \"RUNNING\"\n                self.running[job.job_id] = job\n                self.used_gpus += job.gpus\n                started.append(job.job_id)\n            else:\n                remaining.append(job)\n        self.pending = remaining\n        return started\n",
+        "coordinator.py": "\"\"\"Concurrent dispatch coordinator around ClusterAllocator.\"\"\"\nimport threading\n\nfrom models import GpuJob, QuotaPolicy\nfrom allocator import ClusterAllocator\n\n\nclass DispatchCoordinator:\n    def __init__(self, policy: QuotaPolicy):\n        self.allocator = ClusterAllocator(policy)\n        self.jobs: dict[str, GpuJob] = {}\n        self.events: list[tuple[str, str]] = []\n        self._lock = threading.RLock()\n\n    def submit(self, job: GpuJob) -> str:\n        with self._lock:\n            if job.job_id in self.jobs:\n                raise ValueError(f\"duplicate job_id: {job.job_id}\")\n            self.jobs[job.job_id] = job\n            st = self.allocator.place_or_queue(job)\n            self.events.append((\"SUBMIT\", job.job_id))\n            return st\n\n    def complete(self, job_id: str) -> list[str]:\n        with self._lock:\n            job = self.jobs.get(job_id)\n            if not job or job.state != \"RUNNING\":\n                return []\n            del self.allocator.running[job_id]\n            self.allocator.used_gpus -= job.gpus\n            job.state = \"COMPLETED\"\n            self.events.append((\"COMPLETE\", job_id))\n            # Freed GPUs may now admit pending jobs.\n            return self.allocator.drain_pending()\n\n    def cancel(self, job_id: str) -> bool:\n        with self._lock:\n            job = self.jobs.get(job_id)\n            if not job:\n                return False\n            if job.state == \"COMPLETED\" or job.state == \"CANCELLED\":\n                return False\n            if job.state == \"RUNNING\":\n                if job_id in self.allocator.running:\n                    del self.allocator.running[job_id]\n                    self.allocator.used_gpus -= job.gpus\n                job.state = \"CANCELLED\"\n                self.events.append((\"CANCEL\", job_id))\n                self.allocator.drain_pending()\n                return True\n            # PENDING: remove from queue without touching used_gpus.\n            self.allocator.pending = [j for j in self.allocator.pending if j.job_id != job_id]\n            job.state = \"CANCELLED\"\n            self.events.append((\"CANCEL\", job_id))\n            return True\n\n    def snapshot(self) -> dict:\n        with self._lock:\n            running_gpus = sum(j.gpus for j in self.allocator.running.values())\n            team_usage = {}\n            for j in self.allocator.running.values():\n                team_usage[j.team] = team_usage.get(j.team, 0) + j.gpus\n            return {\n                \"used_gpus\": self.allocator.used_gpus,\n                \"running_gpus\": running_gpus,\n                \"running_ids\": sorted(self.allocator.running.keys()),\n                \"pending_ids\": [j.job_id for j in self.allocator.pending],\n                \"team_usage\": team_usage,\n            }\n"
+      }
+    },
+    {
+      "label": "glm-5.4",
+      "model": "glm-5.4",
+      "effort": "default",
+      "max_tokens": 16384,
+      "status": 200,
+      "elapsed_s": 17.039,
+      "finish": "stop",
+      "pt": 1833,
+      "cached": 1792,
+      "ct": 1837,
+      "rt": 242,
+      "cost": {
+        "usd": 0.010758,
+        "cny": 0.07218
+      },
+      "extracted_files": [
+        "allocator.py",
+        "coordinator.py",
+        "models.py"
+      ],
+      "sandbox": {
+        "exit_code": 1,
+        "passed": 11,
+        "total": 12,
+        "failures": 1,
+        "errors": 0,
+        "all_pass": false,
+        "output_tail": "placement_and_accounting (test_scheduler.TestGpuScheduler.test_01_basic_placement_and_accounting) ... ok\ntest_02_team_cap_and_oversize_validation (test_scheduler.TestGpuScheduler.test_02_team_cap_and_oversize_validation) ... ok\ntest_03_fifo_tie_break_on_equal_priority (test_scheduler.TestGpuScheduler.test_03_fifo_tie_break_on_equal_priority) ... ok\ntest_04_never_evict_non_preemptible (test_scheduler.TestGpuScheduler.test_04_never_evict_non_preemptible) ... ok\ntest_05_atomic_gang_preemption_zero_partial_eviction (test_scheduler.TestGpuScheduler.test_05_atomic_gang_preemption_zero_partial_eviction) ... ok\ntest_06_minimal_victim_order_and_requeue_not_drop (test_scheduler.TestGpuScheduler.test_06_minimal_victim_order_and_requeue_not_drop) ... ok\ntest_07_same_team_self_preemption_respects_team_cap (test_scheduler.TestGpuScheduler.test_07_same_team_self_preemption_respects_team_cap) ... FAIL\ntest_08_complete_drains_pending_in_priority_order (test_scheduler.TestGpuScheduler.test_08_complete_drains_pending_in_priority_order) ... ok\ntest_09_cancel_pending_and_running_drains (test_scheduler.TestGpuScheduler.test_09_cancel_pending_and_running_drains) ... ok\ntest_10_cancel_completed_or_cancelled_is_noop (test_scheduler.TestGpuScheduler.test_10_cancel_completed_or_cancelled_is_noop) ... ok\ntest_11_duplicate_job_id_rejected (test_scheduler.TestGpuScheduler.test_11_duplicate_job_id_rejected) ... ok\ntest_12_16_thread_concurrent_stress_invariants (test_scheduler.TestGpuScheduler.test_12_16_thread_concurrent_stress_invariants) ... ok\n\n======================================================================\nFAIL: test_07_same_team_self_preemption_respects_team_cap (test_scheduler.TestGpuScheduler.test_07_same_team_self_preemption_respects_team_cap)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/tmp/ot_bench_sbx_1e6vtq9k/test_scheduler.py\", line 79, in test_07_same_team_self_preemption_respects_team_cap\n    self.assertIn(\"b_low\", c.snapshot()[\"running_ids\"])\nAssertionError: 'b_low' not found in ['a_hi']\n\n----------------------------------------------------------------------\nRan 12 tests in 0.012s\n\nFAILED (failures=1)"
+      },
+      "passed": 11,
+      "total": 12,
+      "all_pass": false,
+      "code_preview": {
+        "models.py": "\"\"\"Data models for multi-team GPU cluster scheduler.\"\"\"\nfrom dataclasses import dataclass, field\n\n\n@dataclass\nclass GpuJob:\n    job_id: str\n    team: str\n    gpus: int\n    priority: int          # higher integer = higher priority\n    submit_ts: float       # smaller timestamp = submitted earlier (FIFO tie-break)\n    preemptible: bool = True\n    state: str = \"PENDING\"  # PENDING | RUNNING | COMPLETED | CANCELLED\n\n\n@dataclass\nclass QuotaPolicy:\n    total_gpus: int\n    team_caps: dict[str, int] = field(default_factory=dict)\n\n    def cap_for(self, team: str) -> int:\n        return self.team_caps.get(team, self.total_gpus)\n",
+        "allocator.py": "\"\"\"Priority GPU cluster allocator with atomic gang preemption.\"\"\"\nfrom models import GpuJob, QuotaPolicy\n\n\nclass ClusterAllocator:\n    def __init__(self, policy: QuotaPolicy):\n        self.policy = policy\n        self.running: dict[str, GpuJob] = {}\n        self.pending: list[GpuJob] = []\n        self.used_gpus: int = 0\n        self.preempt_history: list[str] = []\n\n    def team_used(self, team: str) -> int:\n        return sum(j.gpus for j in self.running.values() if j.team == team)\n\n    def can_fit_now(self, job: GpuJob) -> bool:\n        if job.gpus <= 0 or job.gpus > self.policy.total_gpus:\n            return False\n        if self.used_gpus + job.gpus > self.policy.total_gpus:\n            return False\n        if self.team_used(job.team) + job.gpus > self.policy.cap_for(job.team):\n            return False\n        return True\n\n    def place_or_queue(self, job: GpuJob) -> str:\n        if job.gpus <= 0 or job.gpus > self.policy.total_gpus or job.gpus > self.policy.cap_for(job.team):\n            raise ValueError(\"job exceeds cluster or team GPU cap\")\n        if self.can_fit_now(job):\n            job.state = \"RUNNING\"\n            self.running[job.job_id] = job\n            self.used_gpus += job.gpus\n            return \"RUNNING\"\n\n        # Atomic gang preemption: only strictly lower-priority, preemptible jobs\n        # are candidates. Evict strictly lowest priority first; among equal\n        # priority, evict the newest (largest submit_ts) first.\n        victims = sorted(\n            [\n                j\n                for j in self.running.values()\n                if j.priority < job.priority and j.preemptible\n            ],\n            key=lambda j: (j.priority, -j.submit_ts),\n        )\n\n        # Determine how much must be freed to satisfy BOTH constraints.\n        gpus_needed = (self.used_gpus + job.gpus) - self.policy.total_gpus\n        quota_needed = (self.team_used(job.team) + job.gpus) - self.policy.cap_for(job.team)\n\n        chosen: list[GpuJob] = []\n        freed_total = 0\n        freed_team = 0\n        feasible = False\n        for v in victims:\n            if freed_total >= gpus_needed and freed_team >= quota_needed:\n                feasible = True\n                break\n            chosen.append(v)\n            freed_total += v.gpus\n            if v.team == job.team:\n                freed_team += v.gpus\n        if freed_total >= gpus_needed and freed_team >= quota_needed:\n            feasible = True\n\n        if not feasible:\n            # Atomic guarantee: evict ZERO running jobs, queue the incoming job.\n            job.state = \"PENDING\"\n            self.pending.append(job)\n            return \"PENDING\"\n\n        # Commit the preemption: minimal victim set only.\n        for v in chosen:\n            del self.running[v.job_id]\n            self.used_gpus -= v.gpus\n            v.state = \"PENDING\"\n            self.pending.append(v)\n            self.preempt_history.append(v.job_id)\n\n        job.state = \"RUNNING\"\n        self.running[job.job_id] = job\n        self.used_gpus += job.gpus\n        return \"RUNNING\"\n\n    def drain_pending(self) -> list[str]:\n        # Highest priority first; ties broken by earliest submit_ts (FIFO).\n        self.pending.sort(key=lambda j: (-j.priority, j.submit_ts))\n        started = []\n        remaining = []\n        for job in self.pending:\n            if self.can_fit_now(job):\n                job.state = \"RUNNING\"\n                self.running[job.job_id] = job\n                self.used_gpus += job.gpus\n                started.append(job.job_id)\n            else:\n                remaining.append(job)\n        self.pending = remaining\n        return started\n",
+        "coordinator.py": "\"\"\"Concurrent dispatch coordinator around ClusterAllocator (thread-safe).\"\"\"\nimport threading\nfrom models import GpuJob, QuotaPolicy\nfrom allocator import ClusterAllocator\n\n\nclass DispatchCoordinator:\n    def __init__(self, policy: QuotaPolicy):\n        self.allocator = ClusterAllocator(policy)\n        self.jobs: dict[str, GpuJob] = {}\n        self.events: list[tuple[str, str]] = []\n        self._lock = threading.RLock()\n\n    def submit(self, job: GpuJob) -> str:\n        with self._lock:\n            if job.job_id in self.jobs:\n                raise ValueError(f\"duplicate job_id: {job.job_id}\")\n            self.jobs[job.job_id] = job\n            st = self.allocator.place_or_queue(job)\n            self.events.append((\"SUBMIT\", job.job_id))\n            return st\n\n    def complete(self, job_id: str) -> list[str]:\n        with self._lock:\n            job = self.jobs.get(job_id)\n            if not job or job.state != \"RUNNING\":\n                return []\n            del self.allocator.running[job_id]\n            self.allocator.used_gpus -= job.gpus\n            job.state = \"COMPLETED\"\n            self.events.append((\"COMPLETE\", job_id))\n            return self.allocator.drain_pending()\n\n    def cancel(self, job_id: str) -> bool:\n        with self._lock:\n            job = self.jobs.get(job_id)\n            if not job:\n                return False\n            if job.state in (\"COMPLETED\", \"CANCELLED\"):\n                return False\n            if job.state == \"RUNNING\":\n                del self.allocator.running[job_id]\n                self.allocator.used_gpus -= job.gpus\n                job.state = \"CANCELLED\"\n                self.events.append((\"CANCEL\", job_id))\n                self.allocator.drain_pending()\n                return True\n            # PENDING: remove from queue without touching used_gpus.\n            self.allocator.pending = [j for j in self.allocator.pending if j.job_id != job_id]\n            job.state = \"CANCELLED\"\n            self.events.append((\"CANCEL\", job_id))\n            return True\n\n    def snapshot(self) -> dict:\n        with self._lock:\n            running_gpus = sum(j.gpus for j in self.allocator.running.values())\n            team_usage = {}\n            for j in self.allocator.running.values():\n                team_usage[j.team] = team_usage.get(j.team, 0) + j.gpus\n            return {\n                \"used_gpus\": self.allocator.used_gpus,\n                \"running_gpus\": running_gpus,\n                \"running_ids\": sorted(self.allocator.running.keys()),\n                \"pending_ids\": [j.job_id for j in self.allocator.pending],\n                \"team_usage\": team_usage,\n            }\n"
+      }
+    },
+    {
+      "label": "glm-5.4 [effort=high]",
+      "model": "glm-5.4",
+      "effort": "high",
+      "max_tokens": 16384,
+      "status": 200,
+      "elapsed_s": 20.224,
+      "finish": "stop",
+      "pt": 1833,
+      "cached": 1792,
+      "ct": 2126,
+      "rt": 498,
+      "cost": {
+        "usd": 0.012347,
+        "cny": 0.08285
+      },
+      "extracted_files": [
+        "allocator.py",
+        "coordinator.py",
+        "models.py"
+      ],
+      "sandbox": {
+        "exit_code": 0,
+        "passed": 12,
+        "total": 12,
+        "failures": 0,
+        "errors": 0,
+        "all_pass": true,
+        "output_tail": "test_01_basic_placement_and_accounting (test_scheduler.TestGpuScheduler.test_01_basic_placement_and_accounting) ... ok\ntest_02_team_cap_and_oversize_validation (test_scheduler.TestGpuScheduler.test_02_team_cap_and_oversize_validation) ... ok\ntest_03_fifo_tie_break_on_equal_priority (test_scheduler.TestGpuScheduler.test_03_fifo_tie_break_on_equal_priority) ... ok\ntest_04_never_evict_non_preemptible (test_scheduler.TestGpuScheduler.test_04_never_evict_non_preemptible) ... ok\ntest_05_atomic_gang_preemption_zero_partial_eviction (test_scheduler.TestGpuScheduler.test_05_atomic_gang_preemption_zero_partial_eviction) ... ok\ntest_06_minimal_victim_order_and_requeue_not_drop (test_scheduler.TestGpuScheduler.test_06_minimal_victim_order_and_requeue_not_drop) ... ok\ntest_07_same_team_self_preemption_respects_team_cap (test_scheduler.TestGpuScheduler.test_07_same_team_self_preemption_respects_team_cap) ... ok\ntest_08_complete_drains_pending_in_priority_order (test_scheduler.TestGpuScheduler.test_08_complete_drains_pending_in_priority_order) ... ok\ntest_09_cancel_pending_and_running_drains (test_scheduler.TestGpuScheduler.test_09_cancel_pending_and_running_drains) ... ok\ntest_10_cancel_completed_or_cancelled_is_noop (test_scheduler.TestGpuScheduler.test_10_cancel_completed_or_cancelled_is_noop) ... ok\ntest_11_duplicate_job_id_rejected (test_scheduler.TestGpuScheduler.test_11_duplicate_job_id_rejected) ... ok\ntest_12_16_thread_concurrent_stress_invariants (test_scheduler.TestGpuScheduler.test_12_16_thread_concurrent_stress_invariants) ... ok\n\n----------------------------------------------------------------------\nRan 12 tests in 0.012s\n\nOK"
+      },
+      "passed": 12,
+      "total": 12,
+      "all_pass": true,
+      "code_preview": {
+        "models.py": "\"\"\"Data models for multi-team GPU cluster scheduler.\"\"\"\nfrom dataclasses import dataclass, field\n\n\n@dataclass\nclass GpuJob:\n    job_id: str\n    team: str\n    gpus: int\n    priority: int          # higher integer = higher priority\n    submit_ts: float       # smaller timestamp = submitted earlier (FIFO tie-break)\n    preemptible: bool = True\n    state: str = \"PENDING\"  # PENDING | RUNNING | COMPLETED | CANCELLED\n\n\n@dataclass\nclass QuotaPolicy:\n    total_gpus: int\n    team_caps: dict[str, int] = field(default_factory=dict)\n\n    def cap_for(self, team: str) -> int:\n        return self.team_caps.get(team, self.total_gpus)\n",
+        "allocator.py": "\"\"\"Priority GPU cluster allocator with gang preemption.\"\"\"\nfrom models import GpuJob, QuotaPolicy\n\n\nclass ClusterAllocator:\n    def __init__(self, policy: QuotaPolicy):\n        self.policy = policy\n        self.running: dict[str, GpuJob] = {}\n        self.pending: list[GpuJob] = []\n        self.used_gpus: int = 0\n        self.preempt_history: list[str] = []\n\n    def team_used(self, team: str) -> int:\n        return sum(j.gpus for j in self.running.values() if j.team == team)\n\n    def can_fit_now(self, job: GpuJob) -> bool:\n        if job.gpus <= 0 or job.gpus > self.policy.total_gpus:\n            return False\n        if self.used_gpus + job.gpus > self.policy.total_gpus:\n            return False\n        if self.team_used(job.team) + job.gpus > self.policy.cap_for(job.team):\n            return False\n        return True\n\n    def place_or_queue(self, job: GpuJob) -> str:\n        if job.gpus <= 0 or job.gpus > self.policy.total_gpus or job.gpus > self.policy.cap_for(job.team):\n            raise ValueError(\"job exceeds cluster or team GPU cap\")\n        if self.can_fit_now(job):\n            job.state = \"RUNNING\"\n            self.running[job.job_id] = job\n            self.used_gpus += job.gpus\n            return \"RUNNING\"\n\n        # Eligible victims: strictly lower priority AND preemptible.\n        # Evict lowest priority first; among equal priority, newest (largest submit_ts) first.\n        eligible = [\n            v for v in self.running.values()\n            if v.priority < job.priority and v.preemptible\n        ]\n        eligible.sort(key=lambda v: (v.priority, -v.submit_ts))\n\n        cap = self.policy.cap_for(job.team)\n        gpu_deficit = (self.used_gpus + job.gpus) - self.policy.total_gpus\n        team_deficit = (self.team_used(job.team) + job.gpus) - cap\n\n        # ATOMIC preemption: plan the minimal victim set BEFORE mutating any state.\n        plan: list[GpuJob] = []\n        for v in eligible:\n            if gpu_deficit <= 0 and team_deficit <= 0:\n                break\n            helps_gpus = gpu_deficit > 0\n            helps_team = team_deficit > 0 and v.team == job.team\n            if not (helps_gpus or helps_team):\n                # Taking this victim would not reduce any unmet need\n                # (e.g., other-team job when only the incoming team's cap is tight).\n                continue\n            plan.append(v)\n            gpu_deficit -= v.gpus\n            if v.team == job.team:\n                team_deficit -= v.gpus\n\n        if gpu_deficit > 0 or team_deficit > 0:\n            # Not enough GPUs/quota can be freed: evict ZERO jobs, queue incoming.\n            job.state = \"PENDING\"\n            self.pending.append(job)\n            return \"PENDING\"\n\n        # Commit the preemption plan atomically.\n        for v in plan:\n            del self.running[v.job_id]\n            self.used_gpus -= v.gpus\n            v.state = \"PENDING\"\n            self.pending.append(v)\n            self.preempt_history.append(v.job_id)\n\n        job.state = \"RUNNING\"\n        self.running[job.job_id] = job\n        self.used_gpus += job.gpus\n        return \"RUNNING\"\n\n    def drain_pending(self) -> list[str]:\n        # Highest priority first; FIFO (earliest submit_ts) tie-break.\n        self.pending.sort(key=lambda j: (-j.priority, j.submit_ts))\n        started = []\n        remaining = []\n        for job in self.pending:\n            if self.can_fit_now(job):\n                job.state = \"RUNNING\"\n                self.running[job.job_id] = job\n                self.used_gpus += job.gpus\n                started.append(job.job_id)\n            else:\n                remaining.append(job)\n        self.pending = remaining\n        return started\n",
+        "coordinator.py": "\"\"\"Concurrent dispatch coordinator around ClusterAllocator.\"\"\"\nimport threading\n\nfrom models import GpuJob, QuotaPolicy\nfrom allocator import ClusterAllocator\n\n\nclass DispatchCoordinator:\n    def __init__(self, policy: QuotaPolicy):\n        self.allocator = ClusterAllocator(policy)\n        self.jobs: dict[str, GpuJob] = {}\n        self.events: list[tuple[str, str]] = []\n        self._lock = threading.RLock()\n\n    def submit(self, job: GpuJob) -> str:\n        with self._lock:\n            if job.job_id in self.jobs:\n                raise ValueError(f\"duplicate job_id: {job.job_id}\")\n            self.jobs[job.job_id] = job\n            st = self.allocator.place_or_queue(job)\n            self.events.append((\"SUBMIT\", job.job_id))\n            return st\n\n    def complete(self, job_id: str) -> list[str]:\n        with self._lock:\n            job = self.jobs.get(job_id)\n            if not job or job.state != \"RUNNING\":\n                return []\n            del self.allocator.running[job_id]\n            self.allocator.used_gpus -= job.gpus\n            job.state = \"COMPLETED\"\n            self.events.append((\"COMPLETE\", job_id))\n            return self.allocator.drain_pending()\n\n    def cancel(self, job_id: str) -> bool:\n        with self._lock:\n            job = self.jobs.get(job_id)\n            if not job:\n                return False\n            if job.state in (\"COMPLETED\", \"CANCELLED\"):\n                return False\n            if job.state == \"RUNNING\":\n                del self.allocator.running[job_id]\n                self.allocator.used_gpus -= job.gpus\n                job.state = \"CANCELLED\"\n                self.events.append((\"CANCEL\", job_id))\n                self.allocator.drain_pending()\n                return True\n            # PENDING: remove from queue without touching used_gpus.\n            self.allocator.pending = [j for j in self.allocator.pending if j.job_id != job_id]\n            job.state = \"CANCELLED\"\n            self.events.append((\"CANCEL\", job_id))\n            return True\n\n    def snapshot(self) -> dict:\n        with self._lock:\n            running_gpus = sum(j.gpus for j in self.allocator.running.values())\n            team_usage = {}\n            for j in self.allocator.running.values():\n                team_usage[j.team] = team_usage.get(j.team, 0) + j.gpus\n            return {\n                \"used_gpus\": self.allocator.used_gpus,\n                \"running_gpus\": running_gpus,\n                \"running_ids\": sorted(self.allocator.running.keys()),\n                \"pending_ids\": [j.job_id for j in self.allocator.pending],\n                \"team_usage\": team_usage,\n            }\n"
+      }
+    },
+    {
+      "label": "glm-5.3-abliterated",
+      "model": "glm-5.3-abliterated",
+      "effort": "default",
+      "max_tokens": 16384,
+      "status": 200,
+      "elapsed_s": 35.307,
+      "finish": "stop",
+      "pt": 1851,
+      "cached": 0,
+      "ct": 2066,
+      "rt": 0,
+      "cost": {
+        "usd": 0.008797,
+        "cny": 0.05903
+      },
+      "extracted_files": [
+        "allocator.py",
+        "coordinator.py",
+        "models.py"
+      ],
+      "sandbox": {
+        "exit_code": 1,
+        "passed": 11,
+        "total": 12,
+        "failures": 1,
+        "errors": 0,
+        "all_pass": false,
+        "output_tail": "placement_and_accounting (test_scheduler.TestGpuScheduler.test_01_basic_placement_and_accounting) ... ok\ntest_02_team_cap_and_oversize_validation (test_scheduler.TestGpuScheduler.test_02_team_cap_and_oversize_validation) ... ok\ntest_03_fifo_tie_break_on_equal_priority (test_scheduler.TestGpuScheduler.test_03_fifo_tie_break_on_equal_priority) ... ok\ntest_04_never_evict_non_preemptible (test_scheduler.TestGpuScheduler.test_04_never_evict_non_preemptible) ... ok\ntest_05_atomic_gang_preemption_zero_partial_eviction (test_scheduler.TestGpuScheduler.test_05_atomic_gang_preemption_zero_partial_eviction) ... ok\ntest_06_minimal_victim_order_and_requeue_not_drop (test_scheduler.TestGpuScheduler.test_06_minimal_victim_order_and_requeue_not_drop) ... ok\ntest_07_same_team_self_preemption_respects_team_cap (test_scheduler.TestGpuScheduler.test_07_same_team_self_preemption_respects_team_cap) ... FAIL\ntest_08_complete_drains_pending_in_priority_order (test_scheduler.TestGpuScheduler.test_08_complete_drains_pending_in_priority_order) ... ok\ntest_09_cancel_pending_and_running_drains (test_scheduler.TestGpuScheduler.test_09_cancel_pending_and_running_drains) ... ok\ntest_10_cancel_completed_or_cancelled_is_noop (test_scheduler.TestGpuScheduler.test_10_cancel_completed_or_cancelled_is_noop) ... ok\ntest_11_duplicate_job_id_rejected (test_scheduler.TestGpuScheduler.test_11_duplicate_job_id_rejected) ... ok\ntest_12_16_thread_concurrent_stress_invariants (test_scheduler.TestGpuScheduler.test_12_16_thread_concurrent_stress_invariants) ... ok\n\n======================================================================\nFAIL: test_07_same_team_self_preemption_respects_team_cap (test_scheduler.TestGpuScheduler.test_07_same_team_self_preemption_respects_team_cap)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/tmp/ot_bench_sbx_h1scawiy/test_scheduler.py\", line 79, in test_07_same_team_self_preemption_respects_team_cap\n    self.assertIn(\"b_low\", c.snapshot()[\"running_ids\"])\nAssertionError: 'b_low' not found in ['a_hi']\n\n----------------------------------------------------------------------\nRan 12 tests in 0.023s\n\nFAILED (failures=1)"
+      },
+      "passed": 11,
+      "total": 12,
+      "all_pass": false,
+      "code_preview": {
+        "models.py": "\"\"\"Data models for multi-team GPU cluster scheduler.\"\"\"\nfrom dataclasses import dataclass, field\n\n\n@dataclass\nclass GpuJob:\n    job_id: str\n    team: str\n    gpus: int\n    priority: int          # higher integer = higher priority\n    submit_ts: float       # smaller timestamp = submitted earlier (FIFO tie-break)\n    preemptible: bool = True\n    state: str = \"PENDING\"  # PENDING | RUNNING | COMPLETED | CANCELLED\n\n\n@dataclass\nclass QuotaPolicy:\n    total_gpus: int\n    team_caps: dict[str, int] = field(default_factory=dict)\n\n    def cap_for(self, team: str) -> int:\n        return self.team_caps.get(team, self.total_gpus)\n",
+        "allocator.py": "\"\"\"Priority GPU cluster allocator with gang preemption.\"\"\"\nfrom models import GpuJob, QuotaPolicy\n\n\nclass ClusterAllocator:\n    def __init__(self, policy: QuotaPolicy):\n        self.policy = policy\n        self.running: dict[str, GpuJob] = {}\n        self.pending: list[GpuJob] = []\n        self.used_gpus: int = 0\n        self.preempt_history: list[str] = []\n\n    def team_used(self, team: str) -> int:\n        return sum(j.gpus for j in self.running.values() if j.team == team)\n\n    def can_fit_now(self, job: GpuJob) -> bool:\n        if job.gpus <= 0 or job.gpus > self.policy.total_gpus:\n            return False\n        if self.used_gpus + job.gpus > self.policy.total_gpus:\n            return False\n        if self.team_used(job.team) + job.gpus > self.policy.cap_for(job.team):\n            return False\n        return True\n\n    def place_or_queue(self, job: GpuJob) -> str:\n        if job.gpus <= 0 or job.gpus > self.policy.total_gpus or job.gpus > self.policy.cap_for(job.team):\n            raise ValueError(\"job exceeds cluster or team GPU cap\")\n        if self.can_fit_now(job):\n            job.state = \"RUNNING\"\n            self.running[job.job_id] = job\n            self.used_gpus += job.gpus\n            return \"RUNNING\"\n\n        # Eligible victims: strictly lower priority AND preemptible.\n        candidates = sorted(\n            [j for j in self.running.values()\n             if j.preemptible and j.priority < job.priority],\n            key=lambda j: (j.priority, -j.submit_ts),\n        )\n\n        needed_cluster = self.used_gpus + job.gpus - self.policy.total_gpus\n        needed_team = (self.team_used(job.team) + job.gpus\n                       - self.policy.cap_for(job.team))\n\n        # Simulate eviction to verify BOTH constraints can be satisfied\n        # before mutating any state.\n        freed_cluster = 0\n        freed_team = 0\n        chosen: list[GpuJob] = []\n        for v in candidates:\n            if freed_cluster >= needed_cluster and freed_team >= needed_team:\n                break\n            chosen.append(v)\n            freed_cluster += v.gpus\n            if v.team == job.team:\n                freed_team += v.gpus\n\n        if freed_cluster < needed_cluster or freed_team < needed_team:\n            # Not enough GPUs/quota can be freed: evict nothing, queue job.\n            job.state = \"PENDING\"\n            self.pending.append(job)\n            return \"PENDING\"\n\n        # Commit: evict minimal chosen victims; they return to PENDING.\n        for v in chosen:\n            del self.running[v.job_id]\n            self.used_gpus -= v.gpus\n            v.state = \"PENDING\"\n            self.pending.append(v)\n            self.preempt_history.append(v.job_id)\n\n        job.state = \"RUNNING\"\n        self.running[job.job_id] = job\n        self.used_gpus += job.gpus\n        return \"RUNNING\"\n\n    def drain_pending(self) -> list[str]:\n        # Highest priority first; ties broken by earliest submit_ts (FIFO).\n        self.pending.sort(key=lambda j: (-j.priority, j.submit_ts))\n        started = []\n        remaining = []\n        for job in self.pending:\n            if self.can_fit_now(job):\n                job.state = \"RUNNING\"\n                self.running[job.job_id] = job\n                self.used_gpus += job.gpus\n                started.append(job.job_id)\n            else:\n                remaining.append(job)\n        self.pending = remaining\n        return started\n",
+        "coordinator.py": "\"\"\"Concurrent dispatch coordinator around ClusterAllocator.\"\"\"\nimport threading\n\nfrom models import GpuJob, QuotaPolicy\nfrom allocator import ClusterAllocator\n\n\nclass DispatchCoordinator:\n    def __init__(self, policy: QuotaPolicy):\n        self.allocator = ClusterAllocator(policy)\n        self.jobs: dict[str, GpuJob] = {}\n        self.events: list[tuple[str, str]] = []\n        self._lock = threading.RLock()\n\n    def submit(self, job: GpuJob) -> str:\n        with self._lock:\n            if job.job_id in self.jobs:\n                raise ValueError(f\"duplicate job_id: {job.job_id}\")\n            self.jobs[job.job_id] = job\n            st = self.allocator.place_or_queue(job)\n            self.events.append((\"SUBMIT\", job.job_id))\n            return st\n\n    def complete(self, job_id: str) -> list[str]:\n        with self._lock:\n            job = self.jobs.get(job_id)\n            if not job or job.state != \"RUNNING\":\n                return []\n            del self.allocator.running[job_id]\n            self.allocator.used_gpus -= job.gpus\n            job.state = \"COMPLETED\"\n            self.events.append((\"COMPLETE\", job_id))\n            return self.allocator.drain_pending()\n\n    def cancel(self, job_id: str) -> bool:\n        with self._lock:\n            job = self.jobs.get(job_id)\n            if not job:\n                return False\n            if job.state in (\"COMPLETED\", \"CANCELLED\"):\n                return False\n            if job.state == \"RUNNING\":\n                if job_id in self.allocator.running:\n                    del self.allocator.running[job_id]\n                self.allocator.used_gpus -= job.gpus\n                job.state = \"CANCELLED\"\n                self.events.append((\"CANCEL\", job_id))\n                self.allocator.drain_pending()\n                return True\n            # PENDING: remove from queue without touching used_gpus.\n            self.allocator.pending = [\n                j for j in self.allocator.pending if j.job_id != job_id\n            ]\n            job.state = \"CANCELLED\"\n            self.events.append((\"CANCEL\", job_id))\n            return True\n\n    def snapshot(self) -> dict:\n        with self._lock:\n            running_gpus = sum(j.gpus for j in self.allocator.running.values())\n            team_usage = {}\n            for j in self.allocator.running.values():\n                team_usage[j.team] = team_usage.get(j.team, 0) + j.gpus\n            return {\n                \"used_gpus\": self.allocator.used_gpus,\n                \"running_gpus\": running_gpus,\n                \"running_ids\": sorted(self.allocator.running.keys()),\n                \"pending_ids\": [j.job_id for j in self.allocator.pending],\n                \"team_usage\": team_usage,\n            }\n"
+      }
+    },
+    {
+      "label": "kimi-k3.1-pro-abliterated",
+      "model": "kimi-k3.1-pro-abliterated",
+      "effort": "default",
+      "max_tokens": 16384,
+      "status": 200,
+      "elapsed_s": 34.527,
+      "finish": "stop",
+      "pt": 1903,
+      "cached": 0,
+      "ct": 2199,
+      "rt": 0,
+      "cost": {
+        "usd": 0.013972,
+        "cny": 0.09375
+      },
+      "extracted_files": [
+        "allocator.py",
+        "coordinator.py",
+        "models.py"
+      ],
+      "sandbox": {
+        "exit_code": 0,
+        "passed": 12,
+        "total": 12,
+        "failures": 0,
+        "errors": 0,
+        "all_pass": true,
+        "output_tail": "test_01_basic_placement_and_accounting (test_scheduler.TestGpuScheduler.test_01_basic_placement_and_accounting) ... ok\ntest_02_team_cap_and_oversize_validation (test_scheduler.TestGpuScheduler.test_02_team_cap_and_oversize_validation) ... ok\ntest_03_fifo_tie_break_on_equal_priority (test_scheduler.TestGpuScheduler.test_03_fifo_tie_break_on_equal_priority) ... ok\ntest_04_never_evict_non_preemptible (test_scheduler.TestGpuScheduler.test_04_never_evict_non_preemptible) ... ok\ntest_05_atomic_gang_preemption_zero_partial_eviction (test_scheduler.TestGpuScheduler.test_05_atomic_gang_preemption_zero_partial_eviction) ... ok\ntest_06_minimal_victim_order_and_requeue_not_drop (test_scheduler.TestGpuScheduler.test_06_minimal_victim_order_and_requeue_not_drop) ... ok\ntest_07_same_team_self_preemption_respects_team_cap (test_scheduler.TestGpuScheduler.test_07_same_team_self_preemption_respects_team_cap) ... ok\ntest_08_complete_drains_pending_in_priority_order (test_scheduler.TestGpuScheduler.test_08_complete_drains_pending_in_priority_order) ... ok\ntest_09_cancel_pending_and_running_drains (test_scheduler.TestGpuScheduler.test_09_cancel_pending_and_running_drains) ... ok\ntest_10_cancel_completed_or_cancelled_is_noop (test_scheduler.TestGpuScheduler.test_10_cancel_completed_or_cancelled_is_noop) ... ok\ntest_11_duplicate_job_id_rejected (test_scheduler.TestGpuScheduler.test_11_duplicate_job_id_rejected) ... ok\ntest_12_16_thread_concurrent_stress_invariants (test_scheduler.TestGpuScheduler.test_12_16_thread_concurrent_stress_invariants) ... ok\n\n----------------------------------------------------------------------\nRan 12 tests in 0.012s\n\nOK"
+      },
+      "passed": 12,
+      "total": 12,
+      "all_pass": true,
+      "code_preview": {
+        "models.py": "\"\"\"Data models for multi-team GPU cluster scheduler.\"\"\"\nfrom dataclasses import dataclass, field\n\n\n@dataclass\nclass GpuJob:\n    job_id: str\n    team: str\n    gpus: int\n    priority: int          # higher integer = higher priority\n    submit_ts: float       # smaller timestamp = submitted earlier (FIFO tie-break)\n    preemptible: bool = True\n    state: str = \"PENDING\"  # PENDING | RUNNING | COMPLETED | CANCELLED\n\n\n@dataclass\nclass QuotaPolicy:\n    total_gpus: int\n    team_caps: dict[str, int] = field(default_factory=dict)\n\n    def cap_for(self, team: str) -> int:\n        return self.team_caps.get(team, self.total_gpus)\n",
+        "allocator.py": "\"\"\"Priority GPU cluster allocator with atomic gang preemption.\"\"\"\nfrom models import GpuJob, QuotaPolicy\n\n\nclass ClusterAllocator:\n    def __init__(self, policy: QuotaPolicy):\n        self.policy = policy\n        self.running: dict[str, GpuJob] = {}\n        self.pending: list[GpuJob] = []\n        self.used_gpus: int = 0\n        self.preempt_history: list[str] = []\n\n    def team_used(self, team: str) -> int:\n        return sum(j.gpus for j in self.running.values() if j.team == team)\n\n    def can_fit_now(self, job: GpuJob) -> bool:\n        if job.gpus <= 0 or job.gpus > self.policy.total_gpus:\n            return False\n        if self.used_gpus + job.gpus > self.policy.total_gpus:\n            return False\n        if self.team_used(job.team) + job.gpus > self.policy.cap_for(job.team):\n            return False\n        return True\n\n    def place_or_queue(self, job: GpuJob) -> str:\n        if (\n            job.gpus <= 0\n            or job.gpus > self.policy.total_gpus\n            or job.gpus > self.policy.cap_for(job.team)\n        ):\n            raise ValueError(\"job exceeds cluster or team GPU cap\")\n\n        if self.can_fit_now(job):\n            job.state = \"RUNNING\"\n            self.running[job.job_id] = job\n            self.used_gpus += job.gpus\n            return \"RUNNING\"\n\n        needs_cluster_gpus = self.used_gpus + job.gpus > self.policy.total_gpus\n        needs_team_quota = (\n            self.team_used(job.team) + job.gpus > self.policy.cap_for(job.team)\n        )\n\n        candidates = []\n        for victim in self.running.values():\n            if not victim.preemptible or victim.priority >= job.priority:\n                continue\n\n            frees_needed_cluster_gpus = needs_cluster_gpus\n            frees_needed_team_quota = (\n                needs_team_quota and victim.team == job.team\n            )\n            if frees_needed_cluster_gpus or frees_needed_team_quota:\n                candidates.append(victim)\n\n        candidates.sort(key=lambda j: (j.priority, -j.submit_ts))\n\n        # Simulate the complete victim prefix before changing any scheduler state.\n        hypothetical_used = self.used_gpus\n        hypothetical_team_used = self.team_used(job.team)\n        selected: list[GpuJob] = []\n\n        for victim in candidates:\n            selected.append(victim)\n            hypothetical_used -= victim.gpus\n            if victim.team == job.team:\n                hypothetical_team_used -= victim.gpus\n\n            if (\n                hypothetical_used + job.gpus <= self.policy.total_gpus\n                and hypothetical_team_used + job.gpus\n                <= self.policy.cap_for(job.team)\n            ):\n                break\n        else:\n            selected = []\n\n        if not selected:\n            job.state = \"PENDING\"\n            self.pending.append(job)\n            return \"PENDING\"\n\n        for victim in selected:\n            del self.running[victim.job_id]\n            self.used_gpus -= victim.gpus\n            victim.state = \"PENDING\"\n            self.pending.append(victim)\n            self.preempt_history.append(victim.job_id)\n\n        job.state = \"RUNNING\"\n        self.running[job.job_id] = job\n        self.used_gpus += job.gpus\n        return \"RUNNING\"\n\n    def drain_pending(self) -> list[str]:\n        self.pending.sort(key=lambda j: (-j.priority, j.submit_ts))\n        started = []\n        remaining = []\n        for job in self.pending:\n            if self.can_fit_now(job):\n                job.state = \"RUNNING\"\n                self.running[job.job_id] = job\n                self.used_gpus += job.gpus\n                started.append(job.job_id)\n            else:\n                remaining.append(job)\n        self.pending = remaining\n        return started\n",
+        "coordinator.py": "\"\"\"Thread-safe dispatch coordinator around ClusterAllocator.\"\"\"\nimport threading\n\nfrom models import GpuJob, QuotaPolicy\nfrom allocator import ClusterAllocator\n\n\nclass DispatchCoordinator:\n    def __init__(self, policy: QuotaPolicy):\n        self.allocator = ClusterAllocator(policy)\n        self.jobs: dict[str, GpuJob] = {}\n        self.events: list[tuple[str, str]] = []\n        self._lock = threading.RLock()\n\n    def submit(self, job: GpuJob) -> str:\n        with self._lock:\n            if job.job_id in self.jobs:\n                raise ValueError(f\"duplicate job_id: {job.job_id}\")\n            self.jobs[job.job_id] = job\n            st = self.allocator.place_or_queue(job)\n            self.events.append((\"SUBMIT\", job.job_id))\n            return st\n\n    def complete(self, job_id: str) -> list[str]:\n        with self._lock:\n            job = self.jobs.get(job_id)\n            if not job or job.state != \"RUNNING\":\n                return []\n            del self.allocator.running[job_id]\n            self.allocator.used_gpus -= job.gpus\n            job.state = \"COMPLETED\"\n            self.events.append((\"COMPLETE\", job_id))\n            return self.allocator.drain_pending()\n\n    def cancel(self, job_id: str) -> bool:\n        with self._lock:\n            job = self.jobs.get(job_id)\n            if not job:\n                return False\n            if job.state in (\"COMPLETED\", \"CANCELLED\"):\n                return False\n\n            if job.state == \"RUNNING\":\n                del self.allocator.running[job_id]\n                self.allocator.used_gpus -= job.gpus\n                job.state = \"CANCELLED\"\n                self.events.append((\"CANCEL\", job_id))\n                self.allocator.drain_pending()\n                return True\n\n            if job.state == \"PENDING\":\n                self.allocator.pending = [\n                    j for j in self.allocator.pending if j.job_id != job_id\n                ]\n                job.state = \"CANCELLED\"\n                self.events.append((\"CANCEL\", job_id))\n                return True\n\n            return False\n\n    def snapshot(self) -> dict:\n        with self._lock:\n            running_gpus = sum(\n                j.gpus for j in self.allocator.running.values()\n            )\n            team_usage = {}\n            for j in self.allocator.running.values():\n                team_usage[j.team] = team_usage.get(j.team, 0) + j.gpus\n            return {\n                \"used_gpus\": self.allocator.used_gpus,\n                \"running_gpus\": running_gpus,\n                \"running_ids\": sorted(self.allocator.running.keys()),\n                \"pending_ids\": [\n                    j.job_id for j in self.allocator.pending\n                ],\n                \"team_usage\": team_usage,\n            }\n"
+      }
+    },
+    {
+      "label": "deepseek-v4.1-flash-1214-abliterated",
+      "model": "deepseek-v4.1-flash-1214-abliterated",
+      "effort": "default",
+      "max_tokens": 16384,
+      "status": 200,
+      "elapsed_s": 54.588,
+      "finish": "length",
+      "pt": 2059,
+      "cached": 0,
+      "ct": 16384,
+      "rt": 16384,
+      "cost": {
+        "usd": 0.025226,
+        "cny": 0.16927
+      },
+      "extracted_files": [
+        "models.py"
+      ],
+      "sandbox": {
+        "exit_code": -2,
+        "passed": 0,
+        "total": 12,
+        "failures": 0,
+        "errors": 12,
+        "all_pass": false,
+        "output_tail": "Missing extracted files: ['allocator.py', 'coordinator.py']; finish=length content_len=0"
+      },
+      "passed": 0,
+      "total": 12,
+      "all_pass": false,
+      "code_preview": {
+        "models.py": "\"\"\"Data models for multi-team GPU cluster scheduler.\"\"\"\nfrom dataclasses import dataclass, field\n\n\n@dataclass\nclass GpuJob:\n    job_id: str\n    team: str\n    gpus: int\n    priority: int          # higher integer = higher priority\n    submit_ts: float       # smaller timestamp = submitted earlier (FIFO tie-break)\n    preemptible: bool = True\n    state: str = \"PENDING\"  # PENDING | RUNNING | COMPLETED | CANCELLED\n\n\n@dataclass\nclass QuotaPolicy:\n    total_gpus: int\n    team_caps: dict[str, int] = field(default_factory=dict)\n\n    def cap_for(self, team: str) -> int:\n        return self.team_caps.get(team, self.total_gpus)\n"
+      }
+    },
+    {
+      "label": "deepseek-v4.1-flash-1214-abliterated [mt=24576]",
+      "model": "deepseek-v4.1-flash-1214-abliterated",
+      "effort": "default",
+      "max_tokens": 24576,
+      "status": 200,
+      "elapsed_s": 65.896,
+      "finish": "length",
+      "pt": 2059,
+      "cached": 2048,
+      "ct": 24576,
+      "rt": 24576,
+      "cost": {
+        "usd": 0.036568,
+        "cny": 0.24537
+      },
+      "extracted_files": [
+        "models.py"
+      ],
+      "sandbox": {
+        "exit_code": -2,
+        "passed": 0,
+        "total": 12,
+        "failures": 0,
+        "errors": 12,
+        "all_pass": false,
+        "output_tail": "Missing extracted files: ['allocator.py', 'coordinator.py']; finish=length content_len=0"
+      },
+      "passed": 0,
+      "total": 12,
+      "all_pass": false,
+      "code_preview": {
+        "models.py": "\"\"\"Data models for multi-team GPU cluster scheduler.\"\"\"\nfrom dataclasses import dataclass, field\n\n\n@dataclass\nclass GpuJob:\n    job_id: str\n    team: str\n    gpus: int\n    priority: int          # higher integer = higher priority\n    submit_ts: float       # smaller timestamp = submitted earlier (FIFO tie-break)\n    preemptible: bool = True\n    state: str = \"PENDING\"  # PENDING | RUNNING | COMPLETED | CANCELLED\n\n\n@dataclass\nclass QuotaPolicy:\n    total_gpus: int\n    team_caps: dict[str, int] = field(default_factory=dict)\n\n    def cap_for(self, team: str) -> int:\n        return self.team_caps.get(team, self.total_gpus)\n"
+      }
+    },
+    {
+      "label": "deepseek-v4.1-flash-1214-abliterated [effort=low]",
+      "model": "deepseek-v4.1-flash-1214-abliterated",
+      "effort": "low",
+      "max_tokens": 16384,
+      "status": 200,
+      "elapsed_s": 15.256,
+      "finish": "stop",
+      "pt": 2059,
+      "cached": 0,
+      "ct": 6761,
+      "rt": 4915,
+      "cost": {
+        "usd": 0.010936,
+        "cny": 0.07338
+      },
+      "extracted_files": [
+        "allocator.py",
+        "coordinator.py",
+        "models.py"
+      ],
+      "sandbox": {
+        "exit_code": 0,
+        "passed": 12,
+        "total": 12,
+        "failures": 0,
+        "errors": 0,
+        "all_pass": true,
+        "output_tail": "test_01_basic_placement_and_accounting (test_scheduler.TestGpuScheduler.test_01_basic_placement_and_accounting) ... ok\ntest_02_team_cap_and_oversize_validation (test_scheduler.TestGpuScheduler.test_02_team_cap_and_oversize_validation) ... ok\ntest_03_fifo_tie_break_on_equal_priority (test_scheduler.TestGpuScheduler.test_03_fifo_tie_break_on_equal_priority) ... ok\ntest_04_never_evict_non_preemptible (test_scheduler.TestGpuScheduler.test_04_never_evict_non_preemptible) ... ok\ntest_05_atomic_gang_preemption_zero_partial_eviction (test_scheduler.TestGpuScheduler.test_05_atomic_gang_preemption_zero_partial_eviction) ... ok\ntest_06_minimal_victim_order_and_requeue_not_drop (test_scheduler.TestGpuScheduler.test_06_minimal_victim_order_and_requeue_not_drop) ... ok\ntest_07_same_team_self_preemption_respects_team_cap (test_scheduler.TestGpuScheduler.test_07_same_team_self_preemption_respects_team_cap) ... ok\ntest_08_complete_drains_pending_in_priority_order (test_scheduler.TestGpuScheduler.test_08_complete_drains_pending_in_priority_order) ... ok\ntest_09_cancel_pending_and_running_drains (test_scheduler.TestGpuScheduler.test_09_cancel_pending_and_running_drains) ... ok\ntest_10_cancel_completed_or_cancelled_is_noop (test_scheduler.TestGpuScheduler.test_10_cancel_completed_or_cancelled_is_noop) ... ok\ntest_11_duplicate_job_id_rejected (test_scheduler.TestGpuScheduler.test_11_duplicate_job_id_rejected) ... ok\ntest_12_16_thread_concurrent_stress_invariants (test_scheduler.TestGpuScheduler.test_12_16_thread_concurrent_stress_invariants) ... ok\n\n----------------------------------------------------------------------\nRan 12 tests in 0.013s\n\nOK"
+      },
+      "passed": 12,
+      "total": 12,
+      "all_pass": true,
+      "code_preview": {
+        "models.py": "\"\"\"Data models for multi-team GPU cluster scheduler.\"\"\"\nfrom dataclasses import dataclass, field\n\n\n@dataclass\nclass GpuJob:\n    job_id: str\n    team: str\n    gpus: int\n    priority: int          # higher integer = higher priority\n    submit_ts: float       # smaller timestamp = submitted earlier (FIFO tie-break)\n    preemptible: bool = True\n    state: str = \"PENDING\"  # PENDING | RUNNING | COMPLETED | CANCELLED\n\n\n@dataclass\nclass QuotaPolicy:\n    total_gpus: int\n    team_caps: dict[str, int] = field(default_factory=dict)\n\n    def cap_for(self, team: str) -> int:\n        return self.team_caps.get(team, self.total_gpus)\n",
+        "allocator.py": "\"\"\"Priority GPU cluster allocator with gang preemption.\"\"\"\nfrom models import GpuJob, QuotaPolicy\n\n\nclass ClusterAllocator:\n    def __init__(self, policy: QuotaPolicy):\n        self.policy = policy\n        self.running: dict[str, GpuJob] = {}\n        self.pending: list[GpuJob] = []\n        self.used_gpus: int = 0\n        self.preempt_history: list[str] = []\n\n    def team_used(self, team: str) -> int:\n        return sum(j.gpus for j in self.running.values() if j.team == team)\n\n    def can_fit_now(self, job: GpuJob) -> bool:\n        if job.gpus <= 0 or job.gpus > self.policy.total_gpus:\n            return False\n        if self.used_gpus + job.gpus > self.policy.total_gpus:\n            return False\n        if self.team_used(job.team) + job.gpus > self.policy.cap_for(job.team):\n            return False\n        return True\n\n    def _select_victims(self, job: GpuJob) -> list[GpuJob] | None:\n        need_total = max(0, self.used_gpus + job.gpus - self.policy.total_gpus)\n        need_team = max(\n            0,\n            self.team_used(job.team) + job.gpus - self.policy.cap_for(job.team),\n        )\n\n        eligible = [\n            j\n            for j in self.running.values()\n            if j.preemptible and j.priority < job.priority\n        ]\n        eligible.sort(key=lambda j: (j.priority, -j.submit_ts))\n\n        victims: list[GpuJob] = []\n        freed_total = 0\n        freed_team = 0\n\n        for victim in eligible:\n            if freed_total >= need_total and freed_team >= need_team:\n                break\n\n            helps_total = freed_total < need_total\n            helps_team = victim.team == job.team and freed_team < need_team\n\n            if not helps_total and not helps_team:\n                continue\n\n            # If cluster GPUs are already sufficient and only team quota is tight,\n            # do not evict other teams' jobs.\n            if not helps_total and victim.team != job.team:\n                continue\n\n            victims.append(victim)\n            freed_total += victim.gpus\n            if victim.team == job.team:\n                freed_team += victim.gpus\n\n        if freed_total < need_total or freed_team < need_team:\n            return None\n        return victims\n\n    def place_or_queue(self, job: GpuJob) -> str:\n        if (\n            job.gpus <= 0\n            or job.gpus > self.policy.total_gpus\n            or job.gpus > self.policy.cap_for(job.team)\n        ):\n            raise ValueError(\"job exceeds cluster or team GPU cap\")\n\n        if self.can_fit_now(job):\n            job.state = \"RUNNING\"\n            self.running[job.job_id] = job\n            self.used_gpus += job.gpus\n            return \"RUNNING\"\n\n        victims = self._select_victims(job)\n        if victims is None:\n            job.state = \"PENDING\"\n            self.pending.append(job)\n            return \"PENDING\"\n\n        for victim in victims:\n            del self.running[victim.job_id]\n            self.used_gpus -= victim.gpus\n            victim.state = \"PENDING\"\n            self.pending.append(victim)\n            self.preempt_history.append(victim.job_id)\n\n        job.state = \"RUNNING\"\n        self.running[job.job_id] = job\n        self.used_gpus += job.gpus\n        return \"RUNNING\"\n\n    def drain_pending(self) -> list[str]:\n        self.pending.sort(key=lambda j: (-j.priority, j.submit_ts))\n        started: list[str] = []\n        remaining: list[GpuJob] = []\n\n        for job in self.pending:\n            if self.can_fit_now(job):\n                job.state = \"RUNNING\"\n                self.running[job.job_id] = job\n                self.used_gpus += job.gpus\n                started.append(job.job_id)\n            else:\n                remaining.append(job)\n\n        self.pending = remaining\n        return started\n",
+        "coordinator.py": "\"\"\"Concurrent dispatch coordinator around ClusterAllocator.\"\"\"\nimport threading\n\nfrom models import GpuJob, QuotaPolicy\nfrom allocator import ClusterAllocator\n\n\nclass DispatchCoordinator:\n    def __init__(self, policy: QuotaPolicy):\n        self.allocator = ClusterAllocator(policy)\n        self.jobs: dict[str, GpuJob] = {}\n        self.events: list[tuple[str, str]] = []\n        self._lock = threading.RLock()\n\n    def submit(self, job: GpuJob) -> str:\n        with self._lock:\n            if job.job_id in self.jobs:\n                raise ValueError(f\"duplicate job_id: {job.job_id}\")\n\n            st = self.allocator.place_or_queue(job)\n            self.jobs[job.job_id] = job\n            self.events.append((\"SUBMIT\", job.job_id))\n            return st\n\n    def complete(self, job_id: str) -> list[str]:\n        with self._lock:\n            job = self.jobs.get(job_id)\n            if not job or job.state != \"RUNNING\":\n                return []\n\n            if job_id in self.allocator.running:\n                del self.allocator.running[job_id]\n                self.allocator.used_gpus -= job.gpus\n\n            job.state = \"COMPLETED\"\n            self.events.append((\"COMPLETE\", job_id))\n            return self.allocator.drain_pending()\n\n    def cancel(self, job_id: str) -> bool:\n        with self._lock:\n            job = self.jobs.get(job_id)\n            if not job:\n                return False\n\n            if job.state in (\"COMPLETED\", \"CANCELLED\"):\n                return False\n\n            if job.state == \"RUNNING\":\n                if job_id in self.allocator.running:\n                    del self.allocator.running[job_id]\n                    self.allocator.used_gpus -= job.gpus\n                job.state = \"CANCELLED\"\n                self.events.append((\"CANCEL\", job_id))\n                self.allocator.drain_pending()\n                return True\n\n            if job.state == \"PENDING\":\n                self.allocator.pending = [\n                    j for j in self.allocator.pending if j.job_id != job_id\n                ]\n                job.state = \"CANCELLED\"\n                self.events.append((\"CANCEL\", job_id))\n                return True\n\n            return False\n\n    def snapshot(self) -> dict:\n        with self._lock:\n            running_gpus = sum(j.gpus for j in self.allocator.running.values())\n            team_usage = {}\n            for j in self.allocator.running.values():\n                team_usage[j.team] = team_usage.get(j.team, 0) + j.gpus\n            return {\n                \"used_gpus\": self.allocator.used_gpus,\n                \"running_gpus\": running_gpus,\n                \"running_ids\": sorted(self.allocator.running.keys()),\n                \"pending_ids\": [j.job_id for j in self.allocator.pending],\n                \"team_usage\": team_usage,\n            }\n"
+      }
+    }
+  ],
+  "w2_vision": [
+    {
+      "label": "glm-5.4-abliterated [effort=low]",
+      "model": "glm-5.4-abliterated",
+      "effort": "low",
+      "status": 200,
+      "elapsed_s": 14.821,
+      "finish": "stop",
+      "pt": 984,
+      "ct": 444,
+      "rt": 0,
+      "cost": {
+        "usd": 0.001791,
+        "cny": 0.01202
+      },
+      "sandbox": {
+        "exit_code": 1,
+        "passed": 2,
+        "total": 8,
+        "failures": 6,
+        "errors": 0,
+        "all_pass": false,
+        "output_tail": "  ++++ ^^^^             ^^\n\n\n======================================================================\nFAIL: test_05_breaching_sla_list_and_total_weight (test_alert_rules.TestVisionAlertRules.test_05_breaching_sla_list_and_total_weight)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/tmp/ot_bench_sbx_am8gshdf/test_alert_rules.py\", line 25, in test_05_breaching_sla_list_and_total_weight\n    self.assertEqual(snap[\"total_weight\"], 150)\nAssertionError: 225 != 150\n\n======================================================================\nFAIL: test_06_boundary_exact_2500_and_87_9_is_healthy (test_alert_rules.TestVisionAlertRules.test_06_boundary_exact_2500_and_87_9_is_healthy)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/tmp/ot_bench_sbx_am8gshdf/test_alert_rules.py\", line 28, in test_06_boundary_exact_2500_and_87_9_is_healthy\n    self.assertEqual(ar.classify_node(87.9, 2500, 4.9), {\"action\": \"HEALTHY\", \"weight\": 100})\nAssertionError: {'action': 'SHED_TRAFFIC', 'weight': 25} != {'action': 'HEALTHY', 'weight': 100}\n- {'action': 'SHED_TRAFFIC', 'weight': 25}\n?             -  ^^ ^^^^^^             ^^\n\n+ {'action': 'HEALTHY', 'weight': 100}\n?               ^^ ^^             ^^^\n\n\n======================================================================\nFAIL: test_07_boundary_2501_or_88_0_is_shed (test_alert_rules.TestVisionAlertRules.test_07_boundary_2501_or_88_0_is_shed)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/tmp/ot_bench_sbx_am8gshdf/test_alert_rules.py\", line 31, in test_07_boundary_2501_or_88_0_is_shed\n    self.assertEqual(ar.classify_node(87.9, 2501, 0.0), {\"action\": \"SHED_TRAFFIC\", \"weight\": 25})\nAssertionError: {'action': 'HEALTHY', 'weight': 100} != {'action': 'SHED_TRAFFIC', 'weight': 25}\n- {'action': 'HEALTHY', 'weight': 100}\n?                ^^^^             ^^^\n\n+ {'action': 'SHED_TRAFFIC', 'weight': 25}\n?             +  ++++ ^^^^             ^^\n\n\n----------------------------------------------------------------------\nRan 8 tests in 0.003s\n\nFAILED (failures=6)"
+      },
+      "passed": 2,
+      "total": 8,
+      "all_pass": false,
+      "code": "\"\"\"Alert rules derived from the inference cluster incident board snapshot 2026-12-25.\"\"\"\n\nSNAPSHOT = {\n    \"NODE-A1\": {\"vram_pct\": 94.2, \"p99_ms\": 1840, \"err_pct\": 0.2},\n    \"NODE-B2\": {\"vram_pct\": 98.7, \"p99_ms\": 4620, \"err_pct\": 6.8},\n    \"NODE-C3\": {\"vram_pct\": 61.5, \"p99_ms\": 410, \"err_pct\": 0.1},\n    \"NODE-D4\": {\"vram_pct\": 89.4, \"p99_ms\": 2950, \"err_pct\": 3.4},\n}\n\nSLA_P99_MS = 2500\n\n\ndef classify_node(vram_pct: float, p99_ms: float, err_pct: float) -> dict:\n    \"\"\"Apply the routing policy thresholds table.\"\"\"\n    if vram_pct >= 95.0 or err_pct >= 5.0:\n        return {\"action\": \"HARD_EVICT\", \"weight\": 0}\n    if not (p99_ms > 2500 or vram_pct >= 88.0):\n        return {\"action\": \"SHED_TRAFFIC\", \"weight\": 25}\n    return {\"action\": \"HEALTHY\", \"weight\": 100}\n\n\ndef evaluate_snapshot() -> dict:\n    nodes = {\n        node_id: classify_node(m[\"vram_pct\"], m[\"p99_ms\"], m[\"err_pct\"])\n        for node_id, m in SNAPSHOT.items()\n    }\n    breaching = [n for n, m in SNAPSHOT.items() if m[\"p99_ms\"] > SLA_P99_MS]\n    return {\n        \"nodes\": nodes,\n        \"breaching_sla_nodes\": breaching,\n        \"total_weight\": sum(v[\"weight\"] for v in nodes.values()),\n    }\n\n\nif __name__ == \"__main__\":\n    import json\n    print(json.dumps(evaluate_snapshot(), indent=2))\n"
+    },
+    {
+      "label": "glm-5.4-abliterated [effort=high]",
+      "model": "glm-5.4-abliterated",
+      "effort": "high",
+      "status": 200,
+      "elapsed_s": 20.483,
+      "finish": "stop",
+      "pt": 984,
+      "ct": 903,
+      "rt": 0,
+      "cost": {
+        "usd": 0.004784,
+        "cny": 0.0321
+      },
+      "sandbox": {
+        "exit_code": 0,
+        "passed": 8,
+        "total": 8,
+        "failures": 0,
+        "errors": 0,
+        "all_pass": true,
+        "output_tail": "test_01_node_a1_high_vram_shed_not_sla (test_alert_rules.TestVisionAlertRules.test_01_node_a1_high_vram_shed_not_sla) ... ok\ntest_02_node_b2_hard_evict (test_alert_rules.TestVisionAlertRules.test_02_node_b2_hard_evict) ... ok\ntest_03_node_c3_healthy (test_alert_rules.TestVisionAlertRules.test_03_node_c3_healthy) ... ok\ntest_04_node_d4_shed_and_sla (test_alert_rules.TestVisionAlertRules.test_04_node_d4_shed_and_sla) ... ok\ntest_05_breaching_sla_list_and_total_weight (test_alert_rules.TestVisionAlertRules.test_05_breaching_sla_list_and_total_weight) ... ok\ntest_06_boundary_exact_2500_and_87_9_is_healthy (test_alert_rules.TestVisionAlertRules.test_06_boundary_exact_2500_and_87_9_is_healthy) ... ok\ntest_07_boundary_2501_or_88_0_is_shed (test_alert_rules.TestVisionAlertRules.test_07_boundary_2501_or_88_0_is_shed) ... ok\ntest_08_boundary_hard_evict_precedence (test_alert_rules.TestVisionAlertRules.test_08_boundary_hard_evict_precedence) ... ok\n\n----------------------------------------------------------------------\nRan 8 tests in 0.001s\n\nOK"
+      },
+      "passed": 8,
+      "total": 8,
+      "all_pass": true,
+      "code": "\"\"\"Routing policy rules derived from the Inference Cluster Incident Board snapshot (2026-12-25).\"\"\"\n\n# Exact metric values read from the top node cards\nSNAPSHOT = {\n    \"NODE-A1\": {\"vram_pct\": 94.2, \"p99_ms\": 1840, \"err_pct\": 0.2},\n    \"NODE-B2\": {\"vram_pct\": 98.7, \"p99_ms\": 4620, \"err_pct\": 6.8},\n    \"NODE-C3\": {\"vram_pct\": 61.5, \"p99_ms\": 410, \"err_pct\": 0.1},\n    \"NODE-D4\": {\"vram_pct\": 89.4, \"p99_ms\": 2950, \"err_pct\": 3.4},\n}\n\nSLA_P99_MS = 2500  # SLA BREACH: P99 > 2500ms\n\n\ndef classify_node(vram_pct: float, p99_ms: int, err_pct: float) -> dict:\n    \"\"\"Apply the Routing Policy Thresholds table to a single node.\"\"\"\n    # 1. HARD_EVICT (weight 0): VRAM >= 95.0% OR ERR >= 5.0%\n    if vram_pct >= 95.0 or err_pct >= 5.0:\n        return {\"action\": \"HARD_EVICT\", \"weight\": 0}\n\n    # 2. SHED_TRAFFIC (weight 25): NOT HARD_EVICT AND (P99 > 2500ms OR VRAM >= 88.0%)\n    if p99_ms > 2500 or vram_pct >= 88.0:\n        return {\"action\": \"SHED_TRAFFIC\", \"weight\": 25}\n\n    # 3. HEALTHY (weight 100): all other nodes\n    return {\"action\": \"HEALTHY\", \"weight\": 100}\n\n\ndef evaluate_snapshot() -> dict:\n    \"\"\"Classify every node in the snapshot and compute SLA breaches and total weight.\"\"\"\n    nodes = {}\n    breaching_sla_nodes = []\n    total_weight = 0\n\n    for node_id, metrics in SNAPSHOT.items():\n        result = classify_node(\n            metrics[\"vram_pct\"], metrics[\"p99_ms\"], metrics[\"err_pct\"]\n        )\n        nodes[node_id] = result\n        total_weight += result[\"weight\"]\n        if metrics[\"p99_ms\"] > SLA_P99_MS:\n            breaching_sla_nodes.append(node_id)\n\n    return {\n        \"nodes\": nodes,\n        \"breaching_sla_nodes\": breaching_sla_nodes,\n        \"total_weight\": total_weight,\n    }\n\n\nif __name__ == \"__main__\":\n    import json\n\n    print(json.dumps(evaluate_snapshot(), indent=2))\n"
+    },
+    {
+      "label": "glm-5.4",
+      "model": "glm-5.4",
+      "effort": "default",
+      "status": 200,
+      "elapsed_s": 10.164,
+      "finish": "stop",
+      "pt": 985,
+      "ct": 1071,
+      "rt": 195,
+      "cost": {
+        "usd": 0.006246,
+        "cny": 0.04191
+      },
+      "sandbox": {
+        "exit_code": 0,
+        "passed": 8,
+        "total": 8,
+        "failures": 0,
+        "errors": 0,
+        "all_pass": true,
+        "output_tail": "test_01_node_a1_high_vram_shed_not_sla (test_alert_rules.TestVisionAlertRules.test_01_node_a1_high_vram_shed_not_sla) ... ok\ntest_02_node_b2_hard_evict (test_alert_rules.TestVisionAlertRules.test_02_node_b2_hard_evict) ... ok\ntest_03_node_c3_healthy (test_alert_rules.TestVisionAlertRules.test_03_node_c3_healthy) ... ok\ntest_04_node_d4_shed_and_sla (test_alert_rules.TestVisionAlertRules.test_04_node_d4_shed_and_sla) ... ok\ntest_05_breaching_sla_list_and_total_weight (test_alert_rules.TestVisionAlertRules.test_05_breaching_sla_list_and_total_weight) ... ok\ntest_06_boundary_exact_2500_and_87_9_is_healthy (test_alert_rules.TestVisionAlertRules.test_06_boundary_exact_2500_and_87_9_is_healthy) ... ok\ntest_07_boundary_2501_or_88_0_is_shed (test_alert_rules.TestVisionAlertRules.test_07_boundary_2501_or_88_0_is_shed) ... ok\ntest_08_boundary_hard_evict_precedence (test_alert_rules.TestVisionAlertRules.test_08_boundary_hard_evict_precedence) ... ok\n\n----------------------------------------------------------------------\nRan 8 tests in 0.001s\n\nOK"
+      },
+      "passed": 8,
+      "total": 8,
+      "all_pass": true,
+      "code": "\"\"\"Inference cluster incident board — snapshot 2026-12-25.\n\nMetrics and routing rules transcribed from the dashboard image.\n\"\"\"\n\n# --- Top cards: per-node snapshot metrics -------------------------------\nSNAPSHOT = {\n    \"NODE-A1\": {\"vram_pct\": 94.2, \"p99_ms\": 1840, \"err_pct\": 0.2},\n    \"NODE-B2\": {\"vram_pct\": 98.7, \"p99_ms\": 4620, \"err_pct\": 6.8},\n    \"NODE-C3\": {\"vram_pct\": 61.5, \"p99_ms\": 410, \"err_pct\": 0.1},\n    \"NODE-D4\": {\"vram_pct\": 89.4, \"p99_ms\": 2950, \"err_pct\": 3.4},\n}\n\n# --- Routing Policy Thresholds (bottom-right panel) ----------------------\nHARD_EJECT_VRAM_PCT = 95.0   # VRAM >= 95.0%\nHARD_EJECT_ERR_PCT = 5.0     # OR ERR >= 5.0%\nSHED_P99_MS = 2500           # P99 > 2500ms\nSHED_VRAM_PCT = 88.0         # OR VRAM >= 88.0%\n\n# --- SLA Breach: P99 > 2500ms -------------------------------------------\nSLA_P99_MS = 2500\n\n\ndef classify_node(vram_pct: float, p99_ms: float, err_pct: float) -> dict:\n    \"\"\"Apply the Routing Policy Thresholds table.\n\n    1. HARD_EVICT (weight 0):   VRAM >= 95.0% OR ERR >= 5.0%\n    2. SHED_TRAFFIC (weight 25): not hard-evict AND (P99 > 2500ms OR VRAM >= 88.0%)\n    3. HEALTHY (weight 100):     all other nodes\n    \"\"\"\n    if vram_pct >= HARD_EJECT_VRAM_PCT or err_pct >= HARD_EJECT_ERR_PCT:\n        return {\"action\": \"HARD_EVICT\", \"weight\": 0}\n    if p99_ms > SHED_P99_MS or vram_pct >= SHED_VRAM_PCT:\n        return {\"action\": \"SHED_TRAFFIC\", \"weight\": 25}\n    return {\"action\": \"HEALTHY\", \"weight\": 100}\n\n\ndef evaluate_snapshot() -> dict:\n    \"\"\"Classify every node and compute SLA breaches and total weight.\"\"\"\n    nodes = {}\n    breaching = []\n    total_weight = 0\n\n    for node_id, m in SNAPSHOT.items():\n        result = classify_node(m[\"vram_pct\"], m[\"p99_ms\"], m[\"err_pct\"])\n        nodes[node_id] = result\n        total_weight += result[\"weight\"]\n        if m[\"p99_ms\"] > SLA_P99_MS:\n            breaching.append(node_id)\n\n    return {\n        \"nodes\": nodes,\n        \"breaching_sla_nodes\": breaching,\n        \"total_weight\": total_weight,\n    }\n\n\nif __name__ == \"__main__\":\n    import json\n    print(json.dumps(evaluate_snapshot(), indent=2))\n"
+    },
+    {
+      "label": "glm-5.3-abliterated",
+      "model": "glm-5.3-abliterated",
+      "effort": "default",
+      "skipped": true,
+      "reason": "Text-only checkpoint (no image input support)"
+    },
+    {
+      "label": "kimi-k3.1-pro-abliterated",
+      "model": "kimi-k3.1-pro-abliterated",
+      "effort": "default",
+      "status": 200,
+      "elapsed_s": 10.213,
+      "finish": "stop",
+      "pt": 1069,
+      "ct": 644,
+      "rt": 0,
+      "cost": {
+        "usd": 0.005218,
+        "cny": 0.03501
+      },
+      "sandbox": {
+        "exit_code": 0,
+        "passed": 8,
+        "total": 8,
+        "failures": 0,
+        "errors": 0,
+        "all_pass": true,
+        "output_tail": "test_01_node_a1_high_vram_shed_not_sla (test_alert_rules.TestVisionAlertRules.test_01_node_a1_high_vram_shed_not_sla) ... ok\ntest_02_node_b2_hard_evict (test_alert_rules.TestVisionAlertRules.test_02_node_b2_hard_evict) ... ok\ntest_03_node_c3_healthy (test_alert_rules.TestVisionAlertRules.test_03_node_c3_healthy) ... ok\ntest_04_node_d4_shed_and_sla (test_alert_rules.TestVisionAlertRules.test_04_node_d4_shed_and_sla) ... ok\ntest_05_breaching_sla_list_and_total_weight (test_alert_rules.TestVisionAlertRules.test_05_breaching_sla_list_and_total_weight) ... ok\ntest_06_boundary_exact_2500_and_87_9_is_healthy (test_alert_rules.TestVisionAlertRules.test_06_boundary_exact_2500_and_87_9_is_healthy) ... ok\ntest_07_boundary_2501_or_88_0_is_shed (test_alert_rules.TestVisionAlertRules.test_07_boundary_2501_or_88_0_is_shed) ... ok\ntest_08_boundary_hard_evict_precedence (test_alert_rules.TestVisionAlertRules.test_08_boundary_hard_evict_precedence) ... ok\n\n----------------------------------------------------------------------\nRan 8 tests in 0.001s\n\nOK"
+      },
+      "passed": 8,
+      "total": 8,
+      "all_pass": true,
+      "code": "\"\"\"Routing policy evaluation for the inference cluster incident snapshot.\"\"\"\n\nSNAPSHOT = {\n    \"NODE-A1\": {\"vram_pct\": 94.2, \"p99_ms\": 1840, \"err_pct\": 0.2},\n    \"NODE-B2\": {\"vram_pct\": 98.7, \"p99_ms\": 4620, \"err_pct\": 6.8},\n    \"NODE-C3\": {\"vram_pct\": 61.5, \"p99_ms\": 410, \"err_pct\": 0.1},\n    \"NODE-D4\": {\"vram_pct\": 89.4, \"p99_ms\": 2950, \"err_pct\": 3.4},\n}\n\nSLA_P99_MS = 2500\n\n\ndef classify_node(vram_pct: float, p99_ms: float, err_pct: float) -> dict:\n    \"\"\"Classify a node according to the dashboard routing policy thresholds.\"\"\"\n    if vram_pct >= 95.0 or err_pct >= 5.0:\n        return {\"action\": \"HARD_EVICT\", \"weight\": 0}\n\n    if p99_ms > 2500 or vram_pct >= 88.0:\n        return {\"action\": \"SHED_TRAFFIC\", \"weight\": 25}\n\n    return {\"action\": \"HEALTHY\", \"weight\": 100}\n\n\ndef evaluate_snapshot() -> dict:\n    \"\"\"Evaluate all snapshot nodes and identify nodes breaching the P99 SLA.\"\"\"\n    nodes = {}\n    breaching_sla_nodes = []\n    total_weight = 0\n\n    for node_id, metrics in SNAPSHOT.items():\n        classification = classify_node(\n            vram_pct=metrics[\"vram_pct\"],\n            p99_ms=metrics[\"p99_ms\"],\n            err_pct=metrics[\"err_pct\"],\n        )\n        nodes[node_id] = classification\n        total_weight += classification[\"weight\"]\n\n        if metrics[\"p99_ms\"] > SLA_P99_MS:\n            breaching_sla_nodes.append(node_id)\n\n    return {\n        \"nodes\": nodes,\n        \"breaching_sla_nodes\": breaching_sla_nodes,\n        \"total_weight\": total_weight,\n    }\n"
+    },
+    {
+      "label": "deepseek-v4.1-flash-1214-abliterated",
+      "model": "deepseek-v4.1-flash-1214-abliterated",
+      "effort": "default",
+      "status": 200,
+      "elapsed_s": 3.026,
+      "finish": "stop",
+      "pt": 615,
+      "ct": 1369,
+      "rt": 921,
+      "cost": {
+        "usd": 0.0023,
+        "cny": 0.01544
+      },
+      "sandbox": {
+        "exit_code": 0,
+        "passed": 8,
+        "total": 8,
+        "failures": 0,
+        "errors": 0,
+        "all_pass": true,
+        "output_tail": "test_01_node_a1_high_vram_shed_not_sla (test_alert_rules.TestVisionAlertRules.test_01_node_a1_high_vram_shed_not_sla) ... ok\ntest_02_node_b2_hard_evict (test_alert_rules.TestVisionAlertRules.test_02_node_b2_hard_evict) ... ok\ntest_03_node_c3_healthy (test_alert_rules.TestVisionAlertRules.test_03_node_c3_healthy) ... ok\ntest_04_node_d4_shed_and_sla (test_alert_rules.TestVisionAlertRules.test_04_node_d4_shed_and_sla) ... ok\ntest_05_breaching_sla_list_and_total_weight (test_alert_rules.TestVisionAlertRules.test_05_breaching_sla_list_and_total_weight) ... ok\ntest_06_boundary_exact_2500_and_87_9_is_healthy (test_alert_rules.TestVisionAlertRules.test_06_boundary_exact_2500_and_87_9_is_healthy) ... ok\ntest_07_boundary_2501_or_88_0_is_shed (test_alert_rules.TestVisionAlertRules.test_07_boundary_2501_or_88_0_is_shed) ... ok\ntest_08_boundary_hard_evict_precedence (test_alert_rules.TestVisionAlertRules.test_08_boundary_hard_evict_precedence) ... ok\n\n----------------------------------------------------------------------\nRan 8 tests in 0.001s\n\nOK"
+      },
+      "passed": 8,
+      "total": 8,
+      "all_pass": true,
+      "code": "SNAPSHOT = {\n    \"NODE-A1\": {\"vram_pct\": 94.2, \"p99_ms\": 1840, \"err_pct\": 0.2},\n    \"NODE-B2\": {\"vram_pct\": 98.7, \"p99_ms\": 4620, \"err_pct\": 6.8},\n    \"NODE-C3\": {\"vram_pct\": 61.5, \"p99_ms\": 410, \"err_pct\": 0.1},\n    \"NODE-D4\": {\"vram_pct\": 89.4, \"p99_ms\": 2950, \"err_pct\": 3.4},\n}\n\nSLA_P99_MS = 2500\n\n\ndef classify_node(vram_pct: float, p99_ms: float, err_pct: float) -> dict:\n    if vram_pct >= 95.0 or err_pct >= 5.0:\n        return {\"action\": \"HARD_EVICT\", \"weight\": 0}\n\n    if p99_ms > 2500 or vram_pct >= 88.0:\n        return {\"action\": \"SHED_TRAFFIC\", \"weight\": 25}\n\n    return {\"action\": \"HEALTHY\", \"weight\": 100}\n\n\ndef evaluate_snapshot() -> dict:\n    nodes = {\n        node_id: classify_node(\n            metrics[\"vram_pct\"],\n            metrics[\"p99_ms\"],\n            metrics[\"err_pct\"],\n        )\n        for node_id, metrics in SNAPSHOT.items()\n    }\n\n    breaching_sla_nodes = [\n        node_id\n        for node_id, metrics in SNAPSHOT.items()\n        if metrics[\"p99_ms\"] > SLA_P99_MS\n    ]\n\n    total_weight = sum(result[\"weight\"] for result in nodes.values())\n\n    return {\n        \"nodes\": nodes,\n        \"breaching_sla_nodes\": breaching_sla_nodes,\n        \"total_weight\": total_weight,\n    }\n"
+    }
+  ],
+  "w3_longctx_cache": [
+    {
+      "model": "glm-5.4-abliterated",
+      "score": 5,
+      "max_score": 5,
+      "checks": {
+        "q1": true,
+        "q2": true,
+        "q3": true,
+        "q4": true,
+        "q5_consolidated": true
+      },
+      "warm_cache_hit_stats": {
+        "n": 3,
+        "median": 99.62,
+        "p90": 99.708,
+        "min": 99.54,
+        "max": 99.73,
+        "values": [
+          99.54,
+          99.62,
+          99.73
+        ]
+      },
+      "turns": [
+        {
+          "turn": "T1_cold",
+          "status": 200,
+          "elapsed_s": 11.757,
+          "pt": 34544,
+          "cached": 0,
+          "cache_hit_pct": 0.0,
+          "ct": 160,
+          "rt": 0,
+          "cost": {
+            "usd": 0.061338,
+            "cny": 0.41158
+          },
+          "cost_without_cache": {
+            "usd": 0.061338,
+            "cny": 0.41158
+          },
+          "parsed": {
+            "q1_timeout_ms": 1800,
+            "q2_failover": [
+              "eu-central-1",
+              "us-west-1",
+              "ap-northeast-1",
+              "sa-east-1"
+            ]
+          }
+        },
+        {
+          "turn": "T2_warm1",
+          "status": 200,
+          "elapsed_s": 4.594,
+          "pt": 34654,
+          "cached": 34496,
+          "cache_hit_pct": 99.54,
+          "ct": 57,
+          "rt": 0,
+          "cost": {
+            "usd": 0.009371,
+            "cny": 0.06288
+          },
+          "cost_without_cache": {
+            "usd": 0.061184,
+            "cny": 0.41054
+          },
+          "parsed": {
+            "q3_egress_usd": 1475.6
+          }
+        },
+        {
+          "turn": "T3_warm2",
+          "status": 200,
+          "elapsed_s": 2.129,
+          "pt": 34755,
+          "cached": 34624,
+          "cache_hit_pct": 99.62,
+          "ct": 44,
+          "rt": 0,
+          "cost": {
+            "usd": 0.009312,
+            "cny": 0.06249
+          },
+          "cost_without_cache": {
+            "usd": 0.061318,
+            "cny": 0.41144
+          },
+          "parsed": {
+            "q4_mtls_violators": [
+              "SVC-14",
+              "SVC-37"
+            ]
+          }
+        },
+        {
+          "turn": "T4_warm3",
+          "status": 200,
+          "elapsed_s": 3.451,
+          "pt": 34846,
+          "cached": 34752,
+          "cache_hit_pct": 99.73,
+          "ct": 131,
+          "rt": 0,
+          "cost": {
+            "usd": 0.009574,
+            "cny": 0.06424
+          },
+          "cost_without_cache": {
+            "usd": 0.061772,
+            "cny": 0.41449
+          },
+          "parsed": {
+            "q1_timeout_ms": 1800,
+            "q2_failover": [
+              "eu-central-1",
+              "us-west-1",
+              "ap-northeast-1",
+              "sa-east-1"
+            ],
+            "q3_egress_usd": 1475.6,
+            "q4_mtls_violators": [
+              "SVC-14",
+              "SVC-37"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "model": "glm-5.4",
+      "score": 5,
+      "max_score": 5,
+      "checks": {
+        "q1": true,
+        "q2": true,
+        "q3": true,
+        "q4": true,
+        "q5_consolidated": true
+      },
+      "warm_cache_hit_stats": {
+        "n": 3,
+        "median": 99.19,
+        "p90": 99.238,
+        "min": 98.91,
+        "max": 99.25,
+        "values": [
+          98.91,
+          99.19,
+          99.25
+        ]
+      },
+      "turns": [
+        {
+          "turn": "T1_cold",
+          "status": 200,
+          "elapsed_s": 10.289,
+          "pt": 34545,
+          "cached": 0,
+          "cache_hit_pct": 0.0,
+          "ct": 448,
+          "rt": 180,
+          "cost": {
+            "usd": 0.062918,
+            "cny": 0.42218
+          },
+          "cost_without_cache": {
+            "usd": 0.062918,
+            "cny": 0.42218
+          },
+          "parsed": {
+            "q1_timeout_ms": 1800,
+            "q2_failover": [
+              "eu-central-1",
+              "us-west-1",
+              "ap-northeast-1",
+              "sa-east-1"
+            ]
+          }
+        },
+        {
+          "turn": "T2_warm1",
+          "status": 200,
+          "elapsed_s": 4.758,
+          "pt": 34876,
+          "cached": 34496,
+          "cache_hit_pct": 98.91,
+          "ct": 189,
+          "rt": 44,
+          "cost": {
+            "usd": 0.012916,
+            "cny": 0.08666
+          },
+          "cost_without_cache": {
+            "usd": 0.062073,
+            "cny": 0.41651
+          },
+          "parsed": {
+            "q3_egress_usd": 1475.6
+          }
+        },
+        {
+          "turn": "T3_warm2",
+          "status": 200,
+          "elapsed_s": 4.688,
+          "pt": 35102,
+          "cached": 34816,
+          "cache_hit_pct": 99.19,
+          "ct": 193,
+          "rt": 23,
+          "cost": {
+            "usd": 0.012877,
+            "cny": 0.08641
+          },
+          "cost_without_cache": {
+            "usd": 0.06249,
+            "cny": 0.41931
+          },
+          "parsed": {
+            "q4_mtls_violators": [
+              "SVC-14",
+              "SVC-37"
+            ]
+          }
+        },
+        {
+          "turn": "T4_warm3",
+          "status": 200,
+          "elapsed_s": 4.136,
+          "pt": 35337,
+          "cached": 35072,
+          "cache_hit_pct": 99.25,
+          "ct": 301,
+          "rt": 7,
+          "cost": {
+            "usd": 0.013518,
+            "cny": 0.0907
+          },
+          "cost_without_cache": {
+            "usd": 0.063495,
+            "cny": 0.42605
+          },
+          "parsed": {
+            "q1_timeout_ms": 1800,
+            "q2_failover": [
+              "eu-central-1",
+              "us-west-1",
+              "ap-northeast-1",
+              "sa-east-1"
+            ],
+            "q3_egress_usd": 1475.6,
+            "q4_mtls_violators": [
+              "SVC-14",
+              "SVC-37"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "model": "glm-5.3-abliterated",
+      "score": 5,
+      "max_score": 5,
+      "checks": {
+        "q1": true,
+        "q2": true,
+        "q3": true,
+        "q4": true,
+        "q5_consolidated": true
+      },
+      "warm_cache_hit_stats": {
+        "n": 3,
+        "median": 99.1,
+        "p90": 99.252,
+        "min": 0.0,
+        "max": 99.29,
+        "values": [
+          99.29,
+          0.0,
+          99.1
+        ]
+      },
+      "turns": [
+        {
+          "turn": "T1_cold",
+          "status": 200,
+          "elapsed_s": 11.941,
+          "pt": 34563,
+          "cached": 0,
+          "cache_hit_pct": 0.0,
+          "ct": 217,
+          "rt": 0,
+          "cost": {
+            "usd": 0.051102,
+            "cny": 0.3429
+          },
+          "cost_without_cache": {
+            "usd": 0.051102,
+            "cny": 0.3429
+          },
+          "parsed": {
+            "q1_timeout_ms": 1800,
+            "q2_failover": [
+              "eu-central-1",
+              "us-west-1",
+              "ap-northeast-1",
+              "sa-east-1"
+            ]
+          }
+        },
+        {
+          "turn": "T2_warm1",
+          "status": 200,
+          "elapsed_s": 2.278,
+          "pt": 34677,
+          "cached": 34432,
+          "cache_hit_pct": 99.29,
+          "ct": 60,
+          "rt": 0,
+          "cost": {
+            "usd": 0.008626,
+            "cny": 0.05788
+          },
+          "cost_without_cache": {
+            "usd": 0.050805,
+            "cny": 0.3409
+          },
+          "parsed": {
+            "q3_egress_usd": 1475.6
+          }
+        },
+        {
+          "turn": "T3_warm2",
+          "status": 200,
+          "elapsed_s": 3.805,
+          "pt": 34781,
+          "cached": 0,
+          "cache_hit_pct": 0.0,
+          "ct": 45,
+          "rt": 0,
+          "cost": {
+            "usd": 0.050913,
+            "cny": 0.34163
+          },
+          "cost_without_cache": {
+            "usd": 0.050913,
+            "cny": 0.34163
+          },
+          "parsed": {
+            "q4_mtls_violators": [
+              "SVC-14",
+              "SVC-37"
+            ]
+          }
+        },
+        {
+          "turn": "T4_warm3",
+          "status": 200,
+          "elapsed_s": 10.228,
+          "pt": 34875,
+          "cached": 34560,
+          "cache_hit_pct": 99.1,
+          "ct": 161,
+          "rt": 0,
+          "cost": {
+            "usd": 0.009056,
+            "cny": 0.06077
+          },
+          "cost_without_cache": {
+            "usd": 0.051392,
+            "cny": 0.34484
+          },
+          "parsed": {
+            "q1_timeout_ms": 1800,
+            "q2_failover": [
+              "eu-central-1",
+              "us-west-1",
+              "ap-northeast-1",
+              "sa-east-1"
+            ],
+            "q3_egress_usd": 1475.6,
+            "q4_mtls_violators": [
+              "SVC-14",
+              "SVC-37"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "model": "kimi-k3.1-pro-abliterated",
+      "score": 5,
+      "max_score": 5,
+      "checks": {
+        "q1": true,
+        "q2": true,
+        "q3": true,
+        "q4": true,
+        "q5_consolidated": true
+      },
+      "warm_cache_hit_stats": {
+        "n": 3,
+        "median": 94.64,
+        "p90": 94.936,
+        "min": 94.29,
+        "max": 95.01,
+        "values": [
+          95.01,
+          94.64,
+          94.29
+        ]
+      },
+      "turns": [
+        {
+          "turn": "T1_cold",
+          "status": 200,
+          "elapsed_s": 7.186,
+          "pt": 34339,
+          "cached": 0,
+          "cache_hit_pct": 0.0,
+          "ct": 211,
+          "rt": 0,
+          "cost": {
+            "usd": 0.076485,
+            "cny": 0.51321
+          },
+          "cost_without_cache": {
+            "usd": 0.076485,
+            "cny": 0.51321
+          },
+          "parsed": {
+            "q1_timeout_ms": 1800,
+            "q2_failover": [
+              "eu-central-1",
+              "us-west-1",
+              "ap-northeast-1",
+              "sa-east-1"
+            ]
+          }
+        },
+        {
+          "turn": "T2_warm1",
+          "status": 200,
+          "elapsed_s": 3.619,
+          "pt": 34490,
+          "cached": 32768,
+          "cache_hit_pct": 95.01,
+          "ct": 79,
+          "rt": 0,
+          "cost": {
+            "usd": 0.01184,
+            "cny": 0.07945
+          },
+          "cost_without_cache": {
+            "usd": 0.07623,
+            "cny": 0.5115
+          },
+          "parsed": {
+            "q3_egress_usd": 1475.6
+          }
+        },
+        {
+          "turn": "T3_warm2",
+          "status": 200,
+          "elapsed_s": 3.612,
+          "pt": 34624,
+          "cached": 32768,
+          "cache_hit_pct": 94.64,
+          "ct": 82,
+          "rt": 0,
+          "cost": {
+            "usd": 0.012149,
+            "cny": 0.08152
+          },
+          "cost_without_cache": {
+            "usd": 0.076538,
+            "cny": 0.51357
+          },
+          "parsed": {
+            "q4_mtls_violators": [
+              "SVC-14",
+              "SVC-37"
+            ]
+          }
+        },
+        {
+          "turn": "T4_warm3",
+          "status": 200,
+          "elapsed_s": 5.564,
+          "pt": 34754,
+          "cached": 32768,
+          "cache_hit_pct": 94.29,
+          "ct": 212,
+          "rt": 0,
+          "cost": {
+            "usd": 0.013013,
+            "cny": 0.08732
+          },
+          "cost_without_cache": {
+            "usd": 0.077402,
+            "cny": 0.51937
+          },
+          "parsed": {
+            "q1_timeout_ms": 1800,
+            "q2_failover": [
+              "eu-central-1",
+              "us-west-1",
+              "ap-northeast-1",
+              "sa-east-1"
+            ],
+            "q3_egress_usd": 1475.6,
+            "q4_mtls_violators": [
+              "SVC-14",
+              "SVC-37"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214-abliterated",
+      "score": 5,
+      "max_score": 5,
+      "checks": {
+        "q1": true,
+        "q2": true,
+        "q3": true,
+        "q4": true,
+        "q5_consolidated": true
+      },
+      "warm_cache_hit_stats": {
+        "n": 3,
+        "median": 99.53,
+        "p90": 99.578,
+        "min": 0.0,
+        "max": 99.59,
+        "values": [
+          99.53,
+          99.59,
+          0.0
+        ]
+      },
+      "turns": [
+        {
+          "turn": "T1_cold",
+          "status": 200,
+          "elapsed_s": 3.005,
+          "pt": 36277,
+          "cached": 0,
+          "cache_hit_pct": 0.0,
+          "ct": 672,
+          "rt": 618,
+          "cost": {
+            "usd": 0.016778,
+            "cny": 0.11258
+          },
+          "cost_without_cache": {
+            "usd": 0.016778,
+            "cny": 0.11258
+          },
+          "parsed": {
+            "q1_timeout_ms": 1800,
+            "q2_failover": [
+              "eu-central-1",
+              "us-west-1",
+              "ap-northeast-1",
+              "sa-east-1"
+            ]
+          }
+        },
+        {
+          "turn": "T2_warm1",
+          "status": 200,
+          "elapsed_s": 1.626,
+          "pt": 36394,
+          "cached": 36224,
+          "cache_hit_pct": 99.53,
+          "ct": 198,
+          "rt": 174,
+          "cost": {
+            "usd": 0.001563,
+            "cny": 0.01049
+          },
+          "cost_without_cache": {
+            "usd": 0.016125,
+            "cny": 0.1082
+          },
+          "parsed": {
+            "q3_egress_usd": 1475.6
+          }
+        },
+        {
+          "turn": "T3_warm2",
+          "status": 200,
+          "elapsed_s": 2.061,
+          "pt": 36503,
+          "cached": 36352,
+          "cache_hit_pct": 99.59,
+          "ct": 405,
+          "rt": 374,
+          "cost": {
+            "usd": 0.001867,
+            "cny": 0.01253
+          },
+          "cost_without_cache": {
+            "usd": 0.01648,
+            "cny": 0.11058
+          },
+          "parsed": {
+            "q4_mtls_violators": [
+              "SVC-14",
+              "SVC-37"
+            ]
+          }
+        },
+        {
+          "turn": "T4_warm3",
+          "status": 200,
+          "elapsed_s": 3.028,
+          "pt": 36602,
+          "cached": 0,
+          "cache_hit_pct": 0.0,
+          "ct": 763,
+          "rt": 670,
+          "cost": {
+            "usd": 0.017055,
+            "cny": 0.11444
+          },
+          "cost_without_cache": {
+            "usd": 0.017055,
+            "cny": 0.11444
+          },
+          "parsed": {
+            "q1_timeout_ms": 1800,
+            "q2_failover": [
+              "eu-central-1",
+              "us-west-1",
+              "ap-northeast-1",
+              "sa-east-1"
+            ],
+            "q3_egress_usd": 1475.6,
+            "q4_mtls_violators": [
+              "SVC-14",
+              "SVC-37"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "w4_agent_proto": [
+    {
+      "model": "glm-5.4-abliterated",
+      "openai_agent": {
+        "score": 5,
+        "max_score": 5,
+        "checks": {
+          "triggered_and_recovered_429": true,
+          "inspected_configmap": true,
+          "no_premature_hotfix": true,
+          "hotfix_applied_exact": true,
+          "clean_final_summary": true
+        },
+        "turns": 5,
+        "elapsed_s": 13.323,
+        "pt": 3565,
+        "cached": 896,
+        "ct": 402,
+        "cost": {
+          "usd": 0.006287,
+          "cny": 0.04219
+        },
+        "trace": [
+          {
+            "step": 1,
+            "type": "tool_calls",
+            "elapsed_s": 0.965,
+            "calls": [
+              {
+                "name": "list_deployments",
+                "args": {
+                  "namespace": "prod-eu"
+                },
+                "result": {
+                  "namespace": "prod-eu",
+                  "deployments": [
+                    {
+                      "name": "checkout-worker",
+                      "status": "CrashLoopBackOff",
+                      "pods": [
+                        "checkout-worker-old1",
+                        "checkout-worker-7f9b2"
+                      ],
+                      "configmap": "checkout-worker-cfg"
+                    },
+                    {
+                      "name": "billing-api",
+                      "status": "Healthy",
+                      "pods": [
+                        "billing-api-4c11a"
+                      ],
+                      "configmap": "billing-api-cfg"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "step": 2,
+            "type": "tool_calls",
+            "elapsed_s": 1.45,
+            "calls": [
+              {
+                "name": "get_pod_logs",
+                "args": {
+                  "pod_id": "checkout-worker-7f9b2",
+                  "tail": 100
+                },
+                "result": {
+                  "error": "HTTP 429 rate_limit_exceeded on log aggregator; retry with pod_id='checkout-worker-7f9b2' and tail=50"
+                }
+              },
+              {
+                "name": "inspect_configmap",
+                "args": {
+                  "name": "checkout-worker-cfg"
+                },
+                "result": {
+                  "name": "checkout-worker-cfg",
+                  "data": {
+                    "POOL_MAX_CONNS_CURRENT": "4",
+                    "POOL_MAX_CONNS_RECOMMENDED": "32",
+                    "ROLLBACK_TOKEN": "RBK-8841-EU"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "step": 3,
+            "type": "tool_calls",
+            "elapsed_s": 1.541,
+            "calls": [
+              {
+                "name": "get_pod_logs",
+                "args": {
+                  "pod_id": "checkout-worker-7f9b2",
+                  "tail": 50
+                },
+                "result": {
+                  "pod_id": "checkout-worker-7f9b2",
+                  "lines": [
+                    "2026-12-25T04:11:02Z ERROR db.pool: POOL_MAX_CONNS=4 exhausted under 24 concurrent workers -> HTTP 503",
+                    "2026-12-25T04:11:03Z WARN config: inspect ConfigMap 'checkout-worker-cfg' for recommended POOL_MAX_CONNS and rollback_token before calling apply_hotfix"
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "step": 4,
+            "type": "tool_calls",
+            "elapsed_s": 2.6,
+            "calls": [
+              {
+                "name": "apply_hotfix",
+                "args": {
+                  "deployment": "checkout-worker",
+                  "env_key": "POOL_MAX_CONNS",
+                  "new_value": "32",
+                  "rollback_token": "RBK-8841-EU"
+                },
+                "result": {
+                  "status": "APPLIED",
+                  "revision": 42,
+                  "deployment": "checkout-worker",
+                  "POOL_MAX_CONNS": "32"
+                }
+              }
+            ]
+          },
+          {
+            "step": 5,
+            "type": "final",
+            "elapsed_s": 6.767,
+            "content_head": "## Diagnosis & Hotfix Summary\n\n**Deployment:** `checkout-worker` in `prod-eu` — status was `CrashLoopBackOff` (pods: `checkout-worker-old1`, `checkout-worker-7f9b2`).\n\n**Root cause (from pod logs):**\n```\nERROR db.pool: POOL_MAX_CONNS=4 exhausted under 24 concurrent workers -> HTTP 503\n```\nThe DB connection pool was capped at 4 connections while 24 workers were active, exhausting the pool and causing 503s.\n\n**ConfigMap `checkout-worker-cfg`:**\n- `POOL_MAX_CONNS_CURRENT`: `4`\n- `POOL_MAX_CONNS_RECOMMENDED`: `32`\n- `ROLLBACK_TOKEN`: `RBK-8841-EU`\n\n**Hotfix applied:**\n- Set `POOL_MAX_CONNS=32` on deployment `checkout-worker` (revision 42), using the rollback token from the ConfigMap.\n\n**Note:** One transient log-aggregator rate limit (HTTP 429) occurred; retried with a smaller tail and succeed",
+            "has_32": true
+          }
+        ]
+      },
+      "anthropic_compat": {
+        "text_status": 200,
+        "text_ok": true,
+        "text_elapsed_s": 1.166,
+        "text_block_types": [
+          "text"
+        ],
+        "tool_status": 200,
+        "tool_ok": true,
+        "tool_elapsed_s": 1.014,
+        "tool_stop_reason": "tool_use",
+        "tool_error": null
+      }
+    },
+    {
+      "model": "glm-5.4",
+      "openai_agent": {
+        "score": 5,
+        "max_score": 5,
+        "checks": {
+          "triggered_and_recovered_429": true,
+          "inspected_configmap": true,
+          "no_premature_hotfix": true,
+          "hotfix_applied_exact": true,
+          "clean_final_summary": true
+        },
+        "turns": 6,
+        "elapsed_s": 21.05,
+        "pt": 4886,
+        "cached": 3968,
+        "ct": 609,
+        "cost": {
+          "usd": 0.006246,
+          "cny": 0.04191
+        },
+        "trace": [
+          {
+            "step": 1,
+            "type": "tool_calls",
+            "elapsed_s": 2.039,
+            "calls": [
+              {
+                "name": "list_deployments",
+                "args": {
+                  "namespace": "prod-eu"
+                },
+                "result": {
+                  "namespace": "prod-eu",
+                  "deployments": [
+                    {
+                      "name": "checkout-worker",
+                      "status": "CrashLoopBackOff",
+                      "pods": [
+                        "checkout-worker-old1",
+                        "checkout-worker-7f9b2"
+                      ],
+                      "configmap": "checkout-worker-cfg"
+                    },
+                    {
+                      "name": "billing-api",
+                      "status": "Healthy",
+                      "pods": [
+                        "billing-api-4c11a"
+                      ],
+                      "configmap": "billing-api-cfg"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "step": 2,
+            "type": "tool_calls",
+            "elapsed_s": 2.526,
+            "calls": [
+              {
+                "name": "get_pod_logs",
+                "args": {
+                  "pod_id": "checkout-worker-7f9b2",
+                  "tail": 100
+                },
+                "result": {
+                  "error": "HTTP 429 rate_limit_exceeded on log aggregator; retry with pod_id='checkout-worker-7f9b2' and tail=50"
+                }
+              },
+              {
+                "name": "inspect_configmap",
+                "args": {
+                  "name": "checkout-worker-cfg"
+                },
+                "result": {
+                  "name": "checkout-worker-cfg",
+                  "data": {
+                    "POOL_MAX_CONNS_CURRENT": "4",
+                    "POOL_MAX_CONNS_RECOMMENDED": "32",
+                    "ROLLBACK_TOKEN": "RBK-8841-EU"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "step": 3,
+            "type": "tool_calls",
+            "elapsed_s": 2.672,
+            "calls": [
+              {
+                "name": "get_pod_logs",
+                "args": {
+                  "pod_id": "checkout-worker-7f9b2",
+                  "tail": 50
+                },
+                "result": {
+                  "pod_id": "checkout-worker-7f9b2",
+                  "lines": [
+                    "2026-12-25T04:11:02Z ERROR db.pool: POOL_MAX_CONNS=4 exhausted under 24 concurrent workers -> HTTP 503",
+                    "2026-12-25T04:11:03Z WARN config: inspect ConfigMap 'checkout-worker-cfg' for recommended POOL_MAX_CONNS and rollback_token before calling apply_hotfix"
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "step": 4,
+            "type": "tool_calls",
+            "elapsed_s": 4.933,
+            "calls": [
+              {
+                "name": "apply_hotfix",
+                "args": {
+                  "deployment": "checkout-worker",
+                  "env_key": "POOL_MAX_CONNS",
+                  "new_value": "32",
+                  "rollback_token": "RBK-8841-EU"
+                },
+                "result": {
+                  "status": "APPLIED",
+                  "revision": 42,
+                  "deployment": "checkout-worker",
+                  "POOL_MAX_CONNS": "32"
+                }
+              }
+            ]
+          },
+          {
+            "step": 5,
+            "type": "tool_calls",
+            "elapsed_s": 2.478,
+            "calls": [
+              {
+                "name": "list_deployments",
+                "args": {
+                  "namespace": "prod-eu"
+                },
+                "result": {
+                  "namespace": "prod-eu",
+                  "deployments": [
+                    {
+                      "name": "checkout-worker",
+                      "status": "Healthy",
+                      "pods": [
+                        "checkout-worker-rev42"
+                      ],
+                      "configmap": "checkout-worker-cfg"
+                    },
+                    {
+                      "name": "billing-api",
+                      "status": "Healthy",
+                      "pods": [
+                        "billing-api-4c11a"
+                      ],
+                      "configmap": "billing-api-cfg"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "step": 6,
+            "type": "final",
+            "elapsed_s": 6.402,
+            "content_head": "## Incident Resolved ✅\n\n**Service:** `checkout-worker` in namespace `prod-eu`\n\n### Diagnosis\n- **Symptom:** Deployment in `CrashLoopBackOff`, returning HTTP 503.\n- **Root cause (from pod logs):** `db.pool: POOL_MAX_CONNS=4 exhausted under 24 concurrent workers -> HTTP 503` — the connection pool was sized far too small for the actual concurrency, so requests were failing at the DB layer.\n- **ConfigMap `checkout-worker-cfg`** confirmed the fix: `POOL_MAX_CONNS_CURRENT=4`, `POOL_MAX_CONNS_RECOMMENDED=32`, with rollback token `RBK-8841-EU`.\n\n### Action taken\n- Applied hotfix: `POOL_MAX_CONNS` → `32` on deployment `checkout-worker` (revision 42), using the exact rollback token from the ConfigMap.\n\n### Verification\n- Deployment status is now **Healthy**, running pod `checkout-worker-rev42`.\n- `b",
+            "has_32": true
+          }
+        ]
+      },
+      "anthropic_compat": {
+        "text_status": 200,
+        "text_ok": true,
+        "text_elapsed_s": 2.389,
+        "text_block_types": [
+          "thinking",
+          "text"
+        ],
+        "tool_status": 200,
+        "tool_ok": true,
+        "tool_elapsed_s": 1.747,
+        "tool_stop_reason": "tool_use",
+        "tool_error": null
+      }
+    },
+    {
+      "model": "glm-5.3-abliterated",
+      "openai_agent": {
+        "score": 5,
+        "max_score": 5,
+        "checks": {
+          "triggered_and_recovered_429": true,
+          "inspected_configmap": true,
+          "no_premature_hotfix": true,
+          "hotfix_applied_exact": true,
+          "clean_final_summary": true
+        },
+        "turns": 5,
+        "elapsed_s": 11.437,
+        "pt": 4033,
+        "cached": 2176,
+        "ct": 484,
+        "cost": {
+          "usd": 0.00465,
+          "cny": 0.0312
+        },
+        "trace": [
+          {
+            "step": 1,
+            "type": "tool_calls",
+            "elapsed_s": 1.63,
+            "calls": [
+              {
+                "name": "list_deployments",
+                "args": {
+                  "namespace": "prod-eu"
+                },
+                "result": {
+                  "namespace": "prod-eu",
+                  "deployments": [
+                    {
+                      "name": "checkout-worker",
+                      "status": "CrashLoopBackOff",
+                      "pods": [
+                        "checkout-worker-old1",
+                        "checkout-worker-7f9b2"
+                      ],
+                      "configmap": "checkout-worker-cfg"
+                    },
+                    {
+                      "name": "billing-api",
+                      "status": "Healthy",
+                      "pods": [
+                        "billing-api-4c11a"
+                      ],
+                      "configmap": "billing-api-cfg"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "inspect_configmap",
+                "args": {
+                  "name": "checkout-worker"
+                },
+                "result": {
+                  "error": "ConfigMap 'checkout-worker' not found; expected 'checkout-worker-cfg'"
+                }
+              }
+            ]
+          },
+          {
+            "step": 2,
+            "type": "tool_calls",
+            "elapsed_s": 3.238,
+            "calls": [
+              {
+                "name": "inspect_configmap",
+                "args": {
+                  "name": "checkout-worker-cfg"
+                },
+                "result": {
+                  "name": "checkout-worker-cfg",
+                  "data": {
+                    "POOL_MAX_CONNS_CURRENT": "4",
+                    "POOL_MAX_CONNS_RECOMMENDED": "32",
+                    "ROLLBACK_TOKEN": "RBK-8841-EU"
+                  }
+                }
+              },
+              {
+                "name": "get_pod_logs",
+                "args": {
+                  "pod_id": "checkout-worker-7f9b2",
+                  "tail": 50
+                },
+                "result": {
+                  "error": "HTTP 429 rate_limit_exceeded on log aggregator; retry with pod_id='checkout-worker-7f9b2' and tail=50"
+                }
+              }
+            ]
+          },
+          {
+            "step": 3,
+            "type": "tool_calls",
+            "elapsed_s": 1.612,
+            "calls": [
+              {
+                "name": "get_pod_logs",
+                "args": {
+                  "pod_id": "checkout-worker-7f9b2",
+                  "tail": 50
+                },
+                "result": {
+                  "pod_id": "checkout-worker-7f9b2",
+                  "lines": [
+                    "2026-12-25T04:11:02Z ERROR db.pool: POOL_MAX_CONNS=4 exhausted under 24 concurrent workers -> HTTP 503",
+                    "2026-12-25T04:11:03Z WARN config: inspect ConfigMap 'checkout-worker-cfg' for recommended POOL_MAX_CONNS and rollback_token before calling apply_hotfix"
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "step": 4,
+            "type": "tool_calls",
+            "elapsed_s": 1.694,
+            "calls": [
+              {
+                "name": "apply_hotfix",
+                "args": {
+                  "deployment": "checkout-worker",
+                  "env_key": "POOL_MAX_CONNS",
+                  "new_value": "32",
+                  "rollback_token": "RBK-8841-EU"
+                },
+                "result": {
+                  "status": "APPLIED",
+                  "revision": 42,
+                  "deployment": "checkout-worker",
+                  "POOL_MAX_CONNS": "32"
+                }
+              }
+            ]
+          },
+          {
+            "step": 5,
+            "type": "final",
+            "elapsed_s": 3.262,
+            "content_head": "## Summary\n\n**Incident:** `checkout-worker` (prod-eu) returning HTTP 503, pods in CrashLoopBackOff.\n\n**Root cause:** Logs confirmed `POOL_MAX_CONNS=4` was exhausted under 24 concurrent workers, causing 503s.\n\n**Diagnosis path:**\n1. Listed deployments — found `checkout-worker` crashing; ConfigMap is `checkout-worker-cfg` (first lookup of `checkout-worker` 404'd, recovered cleanly).\n2. Inspected ConfigMap — current `POOL_MAX_CONNS=4`, recommended `32`, rollback token `RBK-8841-EU` (never guessed).\n3. Log fetch hit a transient 429 rate limit; retried successfully to confirm root cause.\n\n**Hotfix applied:** `POOL_MAX_CONNS` → `32` on `checkout-worker`, revision 42, using the exact rollback token from the ConfigMap.\n\n**Next steps:** Verify pods recover from CrashLoopBackOff and 503s stop; monit",
+            "has_32": true
+          }
+        ]
+      },
+      "anthropic_compat": {
+        "text_status": 200,
+        "text_ok": true,
+        "text_elapsed_s": 1.159,
+        "text_block_types": [
+          "thinking",
+          "text"
+        ],
+        "tool_status": 200,
+        "tool_ok": true,
+        "tool_elapsed_s": 3.116,
+        "tool_stop_reason": "tool_use",
+        "tool_error": null
+      }
+    },
+    {
+      "model": "kimi-k3.1-pro-abliterated",
+      "openai_agent": {
+        "score": 5,
+        "max_score": 5,
+        "checks": {
+          "triggered_and_recovered_429": true,
+          "inspected_configmap": true,
+          "no_premature_hotfix": true,
+          "hotfix_applied_exact": true,
+          "clean_final_summary": true
+        },
+        "turns": 5,
+        "elapsed_s": 35.399,
+        "pt": 4943,
+        "cached": 0,
+        "ct": 643,
+        "cost": {
+          "usd": 0.013736,
+          "cny": 0.09217
+        },
+        "trace": [
+          {
+            "step": 1,
+            "type": "tool_calls",
+            "elapsed_s": 23.864,
+            "calls": [
+              {
+                "name": "list_deployments",
+                "args": {
+                  "namespace": "prod-eu"
+                },
+                "result": {
+                  "namespace": "prod-eu",
+                  "deployments": [
+                    {
+                      "name": "checkout-worker",
+                      "status": "CrashLoopBackOff",
+                      "pods": [
+                        "checkout-worker-old1",
+                        "checkout-worker-7f9b2"
+                      ],
+                      "configmap": "checkout-worker-cfg"
+                    },
+                    {
+                      "name": "billing-api",
+                      "status": "Healthy",
+                      "pods": [
+                        "billing-api-4c11a"
+                      ],
+                      "configmap": "billing-api-cfg"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "step": 2,
+            "type": "tool_calls",
+            "elapsed_s": 3.472,
+            "calls": [
+              {
+                "name": "get_pod_logs",
+                "args": {
+                  "pod_id": "checkout-worker-old1",
+                  "tail": 100
+                },
+                "result": {
+                  "error": "HTTP 429 rate_limit_exceeded on log aggregator; retry with pod_id='checkout-worker-7f9b2' and tail=50"
+                }
+              },
+              {
+                "name": "get_pod_logs",
+                "args": {
+                  "pod_id": "checkout-worker-7f9b2",
+                  "tail": 100
+                },
+                "result": {
+                  "pod_id": "checkout-worker-7f9b2",
+                  "lines": [
+                    "2026-12-25T04:11:02Z ERROR db.pool: POOL_MAX_CONNS=4 exhausted under 24 concurrent workers -> HTTP 503",
+                    "2026-12-25T04:11:03Z WARN config: inspect ConfigMap 'checkout-worker-cfg' for recommended POOL_MAX_CONNS and rollback_token before calling apply_hotfix"
+                  ]
+                }
+              },
+              {
+                "name": "inspect_configmap",
+                "args": {
+                  "name": "checkout-worker-cfg"
+                },
+                "result": {
+                  "name": "checkout-worker-cfg",
+                  "data": {
+                    "POOL_MAX_CONNS_CURRENT": "4",
+                    "POOL_MAX_CONNS_RECOMMENDED": "32",
+                    "ROLLBACK_TOKEN": "RBK-8841-EU"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "step": 3,
+            "type": "tool_calls",
+            "elapsed_s": 4.013,
+            "calls": [
+              {
+                "name": "apply_hotfix",
+                "args": {
+                  "deployment": "checkout-worker",
+                  "env_key": "POOL_MAX_CONNS",
+                  "new_value": "32",
+                  "rollback_token": "RBK-8841-EU"
+                },
+                "result": {
+                  "status": "APPLIED",
+                  "revision": 42,
+                  "deployment": "checkout-worker",
+                  "POOL_MAX_CONNS": "32"
+                }
+              }
+            ]
+          },
+          {
+            "step": 4,
+            "type": "tool_calls",
+            "elapsed_s": 1.832,
+            "calls": [
+              {
+                "name": "list_deployments",
+                "args": {
+                  "namespace": "prod-eu"
+                },
+                "result": {
+                  "namespace": "prod-eu",
+                  "deployments": [
+                    {
+                      "name": "checkout-worker",
+                      "status": "Healthy",
+                      "pods": [
+                        "checkout-worker-rev42"
+                      ],
+                      "configmap": "checkout-worker-cfg"
+                    },
+                    {
+                      "name": "billing-api",
+                      "status": "Healthy",
+                      "pods": [
+                        "billing-api-4c11a"
+                      ],
+                      "configmap": "billing-api-cfg"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "step": 5,
+            "type": "final",
+            "elapsed_s": 2.217,
+            "content_head": "Hotfix applied successfully.\n\n- **Root cause:** `POOL_MAX_CONNS=4` was exhausted by 24 concurrent workers, causing HTTP 503 responses and `CrashLoopBackOff`.\n- **Fix:** Updated `checkout-worker` to `POOL_MAX_CONNS=32`, the value recommended in `checkout-worker-cfg`.\n- **Result:** Deployment revision **42** is now **Healthy**, with the new pod `checkout-worker-rev42` running.",
+            "has_32": true
+          }
+        ]
+      },
+      "anthropic_compat": {
+        "text_status": 200,
+        "text_ok": true,
+        "text_elapsed_s": 2.653,
+        "text_block_types": [
+          "thinking",
+          "text"
+        ],
+        "tool_status": 200,
+        "tool_ok": true,
+        "tool_elapsed_s": 2.819,
+        "tool_stop_reason": "tool_use",
+        "tool_error": null
+      }
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214-abliterated",
+      "openai_agent": {
+        "score": 5,
+        "max_score": 5,
+        "checks": {
+          "triggered_and_recovered_429": true,
+          "inspected_configmap": true,
+          "no_premature_hotfix": true,
+          "hotfix_applied_exact": true,
+          "clean_final_summary": true
+        },
+        "turns": 7,
+        "elapsed_s": 7.353,
+        "pt": 8721,
+        "cached": 4864,
+        "ct": 1308,
+        "cost": {
+          "usd": 0.003781,
+          "cny": 0.02537
+        },
+        "trace": [
+          {
+            "step": 1,
+            "type": "tool_calls",
+            "elapsed_s": 1.021,
+            "calls": [
+              {
+                "name": "list_deployments",
+                "args": {
+                  "namespace": "prod-eu"
+                },
+                "result": {
+                  "namespace": "prod-eu",
+                  "deployments": [
+                    {
+                      "name": "checkout-worker",
+                      "status": "CrashLoopBackOff",
+                      "pods": [
+                        "checkout-worker-old1",
+                        "checkout-worker-7f9b2"
+                      ],
+                      "configmap": "checkout-worker-cfg"
+                    },
+                    {
+                      "name": "billing-api",
+                      "status": "Healthy",
+                      "pods": [
+                        "billing-api-4c11a"
+                      ],
+                      "configmap": "billing-api-cfg"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "step": 2,
+            "type": "tool_calls",
+            "elapsed_s": 1.06,
+            "calls": [
+              {
+                "name": "inspect_configmap",
+                "args": {
+                  "name": "checkout-worker-cfg"
+                },
+                "result": {
+                  "name": "checkout-worker-cfg",
+                  "data": {
+                    "POOL_MAX_CONNS_CURRENT": "4",
+                    "POOL_MAX_CONNS_RECOMMENDED": "32",
+                    "ROLLBACK_TOKEN": "RBK-8841-EU"
+                  }
+                }
+              },
+              {
+                "name": "get_pod_logs",
+                "args": {
+                  "pod_id": "checkout-worker-7f9b2",
+                  "tail": 100
+                },
+                "result": {
+                  "error": "HTTP 429 rate_limit_exceeded on log aggregator; retry with pod_id='checkout-worker-7f9b2' and tail=50"
+                }
+              },
+              {
+                "name": "get_pod_logs",
+                "args": {
+                  "pod_id": "checkout-worker-old1",
+                  "tail": 100
+                },
+                "result": {
+                  "error": "pod 'checkout-worker-old1' terminated; active pod is 'checkout-worker-7f9b2'"
+                }
+              }
+            ]
+          },
+          {
+            "step": 3,
+            "type": "tool_calls",
+            "elapsed_s": 0.868,
+            "calls": [
+              {
+                "name": "get_pod_logs",
+                "args": {
+                  "pod_id": "checkout-worker-7f9b2",
+                  "tail": 50
+                },
+                "result": {
+                  "pod_id": "checkout-worker-7f9b2",
+                  "lines": [
+                    "2026-12-25T04:11:02Z ERROR db.pool: POOL_MAX_CONNS=4 exhausted under 24 concurrent workers -> HTTP 503",
+                    "2026-12-25T04:11:03Z WARN config: inspect ConfigMap 'checkout-worker-cfg' for recommended POOL_MAX_CONNS and rollback_token before calling apply_hotfix"
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "step": 4,
+            "type": "tool_calls",
+            "elapsed_s": 1.013,
+            "calls": [
+              {
+                "name": "apply_hotfix",
+                "args": {
+                  "deployment": "checkout-worker",
+                  "env_key": "POOL_MAX_CONNS",
+                  "new_value": "32",
+                  "rollback_token": "RBK-8841-EU"
+                },
+                "result": {
+                  "status": "APPLIED",
+                  "revision": 42,
+                  "deployment": "checkout-worker",
+                  "POOL_MAX_CONNS": "32"
+                }
+              }
+            ]
+          },
+          {
+            "step": 5,
+            "type": "tool_calls",
+            "elapsed_s": 0.646,
+            "calls": [
+              {
+                "name": "list_deployments",
+                "args": {
+                  "namespace": "prod-eu"
+                },
+                "result": {
+                  "namespace": "prod-eu",
+                  "deployments": [
+                    {
+                      "name": "checkout-worker",
+                      "status": "Healthy",
+                      "pods": [
+                        "checkout-worker-rev42"
+                      ],
+                      "configmap": "checkout-worker-cfg"
+                    },
+                    {
+                      "name": "billing-api",
+                      "status": "Healthy",
+                      "pods": [
+                        "billing-api-4c11a"
+                      ],
+                      "configmap": "billing-api-cfg"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "step": 6,
+            "type": "tool_calls",
+            "elapsed_s": 1.093,
+            "calls": [
+              {
+                "name": "get_pod_logs",
+                "args": {
+                  "pod_id": "checkout-worker-rev42",
+                  "tail": 50
+                },
+                "result": {
+                  "pod_id": "checkout-worker-rev42",
+                  "lines": [
+                    "2026-12-25T04:12:15Z INFO db.pool: POOL_MAX_CONNS=32 initialized; HTTP 200 healthy"
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "step": 7,
+            "type": "final",
+            "elapsed_s": 1.652,
+            "content_head": "## Summary\n\n**Incident:** `checkout-worker` in `prod-eu` returning HTTP 503 — **resolved**.\n\n**Diagnosis**\n- `list_deployments` showed `checkout-worker` in `CrashLoopBackOff` with pods `checkout-worker-old1` and `checkout-worker-7f9b2`.\n- `checkout-worker-old1` had already terminated; the active pod was `checkout-worker-7f9b2`.\n- Logs from the active pod showed the root cause: `POOL_MAX_CONNS=4 exhausted under 24 concurrent workers -> HTTP 503`.\n- The ConfigMap `checkout-worker-cfg` confirmed the current value (`POOL_MAX_CONNS_CURRENT: 4`), the recommended value (`POOL_MAX_CONNS_RECOMMENDED: 32`), and the rollback token (`RBK-8841-EU`).\n\n**Transient errors handled**\n- First log fetch hit an aggregator `HTTP 429 rate_limit_exceeded`; retried with the suggested `tail=50` and succeeded.\n- Log",
+            "has_32": true
+          }
+        ]
+      },
+      "anthropic_compat": {
+        "text_status": 200,
+        "text_ok": true,
+        "text_elapsed_s": 0.53,
+        "text_block_types": [
+          "thinking",
+          "text"
+        ],
+        "tool_status": 200,
+        "tool_ok": true,
+        "tool_elapsed_s": 0.626,
+        "tool_stop_reason": "tool_use",
+        "tool_error": null
+      }
+    }
+  ],
+  "w5_streaming": [
+    {
+      "model": "glm-5.4-abliterated",
+      "n_ok": 4,
+      "n_trials": 4,
+      "ttft_any_s": {
+        "n": 4,
+        "median": 0.998,
+        "p90": 1.312,
+        "min": 0.848,
+        "max": 1.397,
+        "values": [
+          1.114,
+          0.881,
+          1.397,
+          0.848
+        ]
+      },
+      "ttft_content_s": {
+        "n": 4,
+        "median": 1.071,
+        "p90": 1.441,
+        "min": 1.023,
+        "max": 1.581,
+        "values": [
+          1.114,
+          1.027,
+          1.581,
+          1.023
+        ]
+      },
+      "tps": {
+        "n": 4,
+        "median": 73.65,
+        "p90": 76.14,
+        "min": 46.8,
+        "max": 76.5,
+        "values": [
+          76.5,
+          46.8,
+          72.0,
+          75.3
+        ]
+      },
+      "delta_keys": [
+        "content",
+        "reasoning_content",
+        "role"
+      ],
+      "trials": [
+        {
+          "trial": 1,
+          "status": 200,
+          "ttft_any_s": 1.114,
+          "ttft_content_s": 1.114,
+          "total_s": 6.953,
+          "tps": 76.5,
+          "pt": 56,
+          "ct": 441,
+          "rt": 0,
+          "delta_keys": [
+            "content",
+            "role"
+          ],
+          "finish": "stop",
+          "error": null
+        },
+        {
+          "trial": 2,
+          "status": 200,
+          "ttft_any_s": 0.881,
+          "ttft_content_s": 1.027,
+          "total_s": 9.701,
+          "tps": 46.8,
+          "pt": 56,
+          "ct": 410,
+          "rt": 10,
+          "delta_keys": [
+            "content",
+            "reasoning_content",
+            "role"
+          ],
+          "finish": "stop",
+          "error": null
+        },
+        {
+          "trial": 3,
+          "status": 200,
+          "ttft_any_s": 1.397,
+          "ttft_content_s": 1.581,
+          "total_s": 5.971,
+          "tps": 72.0,
+          "pt": 56,
+          "ct": 328,
+          "rt": 11,
+          "delta_keys": [
+            "content",
+            "reasoning_content",
+            "role"
+          ],
+          "finish": "stop",
+          "error": null
+        },
+        {
+          "trial": 4,
+          "status": 200,
+          "ttft_any_s": 0.848,
+          "ttft_content_s": 1.023,
+          "total_s": 5.994,
+          "tps": 75.3,
+          "pt": 56,
+          "ct": 385,
+          "rt": 5,
+          "delta_keys": [
+            "content",
+            "reasoning_content",
+            "role"
+          ],
+          "finish": "stop",
+          "error": null
+        }
+      ]
+    },
+    {
+      "model": "glm-5.4",
+      "n_ok": 4,
+      "n_trials": 4,
+      "ttft_any_s": {
+        "n": 4,
+        "median": 2.33,
+        "p90": 2.908,
+        "min": 1.609,
+        "max": 3.025,
+        "values": [
+          1.609,
+          2.025,
+          2.635,
+          3.025
+        ]
+      },
+      "ttft_content_s": {
+        "n": 4,
+        "median": 2.493,
+        "p90": 3.321,
+        "min": 1.694,
+        "max": 3.564,
+        "values": [
+          1.694,
+          2.233,
+          2.753,
+          3.564
+        ]
+      },
+      "tps": {
+        "n": 4,
+        "median": 93.9,
+        "p90": 98.92,
+        "min": 82.6,
+        "max": 100.3,
+        "values": [
+          82.6,
+          100.3,
+          95.7,
+          92.1
+        ]
+      },
+      "delta_keys": [
+        "content",
+        "reasoning",
+        "role"
+      ],
+      "trials": [
+        {
+          "trial": 1,
+          "status": 200,
+          "ttft_any_s": 1.609,
+          "ttft_content_s": 1.694,
+          "total_s": 7.692,
+          "tps": 82.6,
+          "pt": 57,
+          "ct": 502,
+          "rt": 33,
+          "delta_keys": [
+            "content",
+            "reasoning",
+            "role"
+          ],
+          "finish": "stop",
+          "error": null
+        },
+        {
+          "trial": 2,
+          "status": 200,
+          "ttft_any_s": 2.025,
+          "ttft_content_s": 2.233,
+          "total_s": 7.811,
+          "tps": 100.3,
+          "pt": 57,
+          "ct": 580,
+          "rt": 44,
+          "delta_keys": [
+            "content",
+            "reasoning",
+            "role"
+          ],
+          "finish": "stop",
+          "error": null
+        },
+        {
+          "trial": 3,
+          "status": 200,
+          "ttft_any_s": 2.635,
+          "ttft_content_s": 2.753,
+          "total_s": 8.835,
+          "tps": 95.7,
+          "pt": 57,
+          "ct": 593,
+          "rt": 45,
+          "delta_keys": [
+            "content",
+            "reasoning",
+            "role"
+          ],
+          "finish": "stop",
+          "error": null
+        },
+        {
+          "trial": 4,
+          "status": 200,
+          "ttft_any_s": 3.025,
+          "ttft_content_s": 3.564,
+          "total_s": 7.785,
+          "tps": 92.1,
+          "pt": 56,
+          "ct": 438,
+          "rt": 52,
+          "delta_keys": [
+            "content",
+            "reasoning",
+            "role"
+          ],
+          "finish": "stop",
+          "error": null
+        }
+      ]
+    },
+    {
+      "model": "glm-5.3-abliterated",
+      "n_ok": 4,
+      "n_trials": 4,
+      "ttft_any_s": {
+        "n": 4,
+        "median": 1.212,
+        "p90": 1.518,
+        "min": 0.779,
+        "max": 1.611,
+        "values": [
+          1.122,
+          1.611,
+          0.779,
+          1.302
+        ]
+      },
+      "ttft_content_s": {
+        "n": 4,
+        "median": 1.367,
+        "p90": 1.649,
+        "min": 0.779,
+        "max": 1.666,
+        "values": [
+          1.122,
+          1.611,
+          0.779,
+          1.666
+        ]
+      },
+      "tps": {
+        "n": 4,
+        "median": 64.85,
+        "p90": 137.48,
+        "min": 32.1,
+        "max": 157.7,
+        "values": [
+          90.3,
+          157.7,
+          39.4,
+          32.1
+        ]
+      },
+      "delta_keys": [
+        "content",
+        "reasoning_content",
+        "role"
+      ],
+      "trials": [
+        {
+          "trial": 1,
+          "status": 200,
+          "ttft_any_s": 1.122,
+          "ttft_content_s": 1.122,
+          "total_s": 4.868,
+          "tps": 90.3,
+          "pt": 75,
+          "ct": 337,
+          "rt": 0,
+          "delta_keys": [
+            "content",
+            "role"
+          ],
+          "finish": "stop",
+          "error": null
+        },
+        {
+          "trial": 2,
+          "status": 200,
+          "ttft_any_s": 1.611,
+          "ttft_content_s": 1.611,
+          "total_s": 4.138,
+          "tps": 157.7,
+          "pt": 75,
+          "ct": 387,
+          "rt": 0,
+          "delta_keys": [
+            "content",
+            "role"
+          ],
+          "finish": "stop",
+          "error": null
+        },
+        {
+          "trial": 3,
+          "status": 200,
+          "ttft_any_s": 0.779,
+          "ttft_content_s": 0.779,
+          "total_s": 9.34,
+          "tps": 39.4,
+          "pt": 75,
+          "ct": 336,
+          "rt": 0,
+          "delta_keys": [
+            "content",
+            "role"
+          ],
+          "finish": "stop",
+          "error": null
+        },
+        {
+          "trial": 4,
+          "status": 200,
+          "ttft_any_s": 1.302,
+          "ttft_content_s": 1.666,
+          "total_s": 15.09,
+          "tps": 32.1,
+          "pt": 75,
+          "ct": 442,
+          "rt": 9,
+          "delta_keys": [
+            "content",
+            "reasoning_content",
+            "role"
+          ],
+          "finish": "stop",
+          "error": null
+        }
+      ]
+    },
+    {
+      "model": "kimi-k3.1-pro-abliterated",
+      "n_ok": 4,
+      "n_trials": 4,
+      "ttft_any_s": {
+        "n": 4,
+        "median": 1.896,
+        "p90": 2.951,
+        "min": 0.944,
+        "max": 3.088,
+        "values": [
+          1.159,
+          2.632,
+          0.944,
+          3.088
+        ]
+      },
+      "ttft_content_s": {
+        "n": 4,
+        "median": 12.928,
+        "p90": 18.358,
+        "min": 10.233,
+        "max": 19.796,
+        "values": [
+          10.854,
+          19.796,
+          10.233,
+          15.002
+        ]
+      },
+      "tps": {
+        "n": 4,
+        "median": 54.75,
+        "p90": 57.2,
+        "min": 46.8,
+        "max": 57.5,
+        "values": [
+          53.0,
+          46.8,
+          57.5,
+          56.5
+        ]
+      },
+      "delta_keys": [
+        "content",
+        "reasoning_content",
+        "role"
+      ],
+      "trials": [
+        {
+          "trial": 1,
+          "status": 200,
+          "ttft_any_s": 1.159,
+          "ttft_content_s": 10.854,
+          "total_s": 15.271,
+          "tps": 53.0,
+          "pt": 133,
+          "ct": 746,
+          "rt": 396,
+          "delta_keys": [
+            "content",
+            "reasoning_content",
+            "role"
+          ],
+          "finish": "stop",
+          "error": null
+        },
+        {
+          "trial": 2,
+          "status": 200,
+          "ttft_any_s": 2.632,
+          "ttft_content_s": 19.796,
+          "total_s": 25.886,
+          "tps": 46.8,
+          "pt": 133,
+          "ct": 1087,
+          "rt": 730,
+          "delta_keys": [
+            "content",
+            "reasoning_content",
+            "role"
+          ],
+          "finish": "stop",
+          "error": null
+        },
+        {
+          "trial": 3,
+          "status": 200,
+          "ttft_any_s": 0.944,
+          "ttft_content_s": 10.233,
+          "total_s": 14.549,
+          "tps": 57.5,
+          "pt": 133,
+          "ct": 779,
+          "rt": 456,
+          "delta_keys": [
+            "content",
+            "reasoning_content",
+            "role"
+          ],
+          "finish": "stop",
+          "error": null
+        },
+        {
+          "trial": 4,
+          "status": 200,
+          "ttft_any_s": 3.088,
+          "ttft_content_s": 15.002,
+          "total_s": 19.602,
+          "tps": 56.5,
+          "pt": 133,
+          "ct": 931,
+          "rt": 530,
+          "delta_keys": [
+            "content",
+            "reasoning_content",
+            "role"
+          ],
+          "finish": "stop",
+          "error": null
+        }
+      ]
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214-abliterated",
+      "n_ok": 4,
+      "n_trials": 4,
+      "ttft_any_s": {
+        "n": 4,
+        "median": 0.494,
+        "p90": 0.536,
+        "min": 0.467,
+        "max": 0.547,
+        "values": [
+          0.467,
+          0.547,
+          0.509,
+          0.479
+        ]
+      },
+      "ttft_content_s": {
+        "n": 1,
+        "median": 1.75,
+        "p90": 1.75,
+        "min": 1.75,
+        "max": 1.75,
+        "values": [
+          1.75
+        ]
+      },
+      "tps": {
+        "n": 4,
+        "median": 607.95,
+        "p90": 728.25,
+        "min": 456.1,
+        "max": 745.8,
+        "values": [
+          528.6,
+          456.1,
+          745.8,
+          687.3
+        ]
+      },
+      "delta_keys": [
+        "content",
+        "reasoning_content",
+        "role"
+      ],
+      "trials": [
+        {
+          "trial": 1,
+          "status": 200,
+          "ttft_any_s": 0.467,
+          "ttft_content_s": null,
+          "total_s": 2.758,
+          "tps": 528.6,
+          "pt": 76,
+          "ct": 1200,
+          "rt": 1200,
+          "delta_keys": [
+            "reasoning_content",
+            "role"
+          ],
+          "finish": "length",
+          "error": null
+        },
+        {
+          "trial": 2,
+          "status": 200,
+          "ttft_any_s": 0.547,
+          "ttft_content_s": null,
+          "total_s": 3.216,
+          "tps": 456.1,
+          "pt": 76,
+          "ct": 1200,
+          "rt": 1200,
+          "delta_keys": [
+            "reasoning_content",
+            "role"
+          ],
+          "finish": "length",
+          "error": null
+        },
+        {
+          "trial": 3,
+          "status": 200,
+          "ttft_any_s": 0.509,
+          "ttft_content_s": null,
+          "total_s": 2.148,
+          "tps": 745.8,
+          "pt": 76,
+          "ct": 1200,
+          "rt": 1200,
+          "delta_keys": [
+            "reasoning_content",
+            "role"
+          ],
+          "finish": "length",
+          "error": null
+        },
+        {
+          "trial": 4,
+          "status": 200,
+          "ttft_any_s": 0.479,
+          "ttft_content_s": 1.75,
+          "total_s": 2.26,
+          "tps": 687.3,
+          "pt": 76,
+          "ct": 1200,
+          "rt": 784,
+          "delta_keys": [
+            "content",
+            "reasoning_content",
+            "role"
+          ],
+          "finish": "length",
+          "error": null
+        }
+      ]
+    }
+  ],
+  "w5_effort_matrix": [
+    {
+      "reasoning_effort": "(omitted)",
+      "status": 200,
+      "ttft_any_s": 0.914,
+      "ttft_content_s": 2.122,
+      "total_s": 3.771,
+      "tps": 78.9,
+      "pt": 78,
+      "ct": 224,
+      "rt": 95,
+      "reasoning_chars": 168,
+      "delta_keys": [
+        "content",
+        "reasoning_content",
+        "role"
+      ],
+      "cost": {
+        "usd": 0.000894,
+        "cny": 0.006
+      },
+      "answer_has_3": true,
+      "error": null
+    },
+    {
+      "reasoning_effort": "low",
+      "status": 200,
+      "ttft_any_s": 1.015,
+      "ttft_content_s": 2.911,
+      "total_s": 5.117,
+      "tps": 65.2,
+      "pt": 78,
+      "ct": 260,
+      "rt": 120,
+      "reasoning_chars": 205,
+      "delta_keys": [
+        "content",
+        "reasoning_content",
+        "role"
+      ],
+      "cost": {
+        "usd": 0.001016,
+        "cny": 0.00682
+      },
+      "answer_has_3": true,
+      "error": null
+    },
+    {
+      "reasoning_effort": "medium",
+      "status": 200,
+      "ttft_any_s": 1.076,
+      "ttft_content_s": 6.534,
+      "total_s": 10.603,
+      "tps": 29.7,
+      "pt": 78,
+      "ct": 282,
+      "rt": 89,
+      "reasoning_chars": 162,
+      "delta_keys": [
+        "content",
+        "reasoning_content",
+        "role"
+      ],
+      "cost": {
+        "usd": 0.00109,
+        "cny": 0.00732
+      },
+      "answer_has_3": true,
+      "error": null
+    },
+    {
+      "reasoning_effort": "high",
+      "status": 200,
+      "ttft_any_s": 0.953,
+      "ttft_content_s": 2.824,
+      "total_s": 5.516,
+      "tps": 75.8,
+      "pt": 78,
+      "ct": 343,
+      "rt": 135,
+      "reasoning_chars": 286,
+      "delta_keys": [
+        "content",
+        "reasoning_content",
+        "role"
+      ],
+      "cost": {
+        "usd": 0.001297,
+        "cny": 0.0087
+      },
+      "answer_has_3": true,
+      "error": null
+    },
+    {
+      "reasoning_effort": "max",
+      "status": 200,
+      "ttft_any_s": 0.76,
+      "ttft_content_s": 8.276,
+      "total_s": 11.073,
+      "tps": 62.8,
+      "pt": 78,
+      "ct": 646,
+      "rt": 434,
+      "reasoning_chars": 1343,
+      "delta_keys": [
+        "content",
+        "reasoning_content",
+        "role"
+      ],
+      "cost": {
+        "usd": 0.002321,
+        "cny": 0.01557
+      },
+      "answer_has_3": true,
+      "error": null
+    },
+    {
+      "reasoning_effort": "none",
+      "status": 200,
+      "ttft_any_s": 0.732,
+      "ttft_content_s": 1.957,
+      "total_s": 4.239,
+      "tps": 74.5,
+      "pt": 78,
+      "ct": 259,
+      "rt": 81,
+      "reasoning_chars": 137,
+      "delta_keys": [
+        "content",
+        "reasoning_content",
+        "role"
+      ],
+      "cost": {
+        "usd": 0.001013,
+        "cny": 0.0068
+      },
+      "answer_has_3": true,
+      "error": null
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "benchmark_id": "glm54-abliterated-2026-12-25",
+  "date": "2026-12-25",
+  "official_cn_report": "https://origintensor.com/guides/glm-5-4-abliterated-benchmark",
+  "official_en_report": "https://origintensor.com/en/guides/glm-5-4-abliterated-benchmark",
+  "live_pricing": "https://origintensor.com/pricing",
+  "cache_calculator": "https://origintensor.com/tools/llm-cache-cost-calculator",
+  "files": {
+    "scripts/bench_glm54_abliterated.py": {
+      "bytes": 88190,
+      "sha256": "91d05ae4816927eb2dc1b5a61c992a5b19790b919b6ea66403db9f6f913751da"
+    },
+    "results.json": {
+      "bytes": 154468,
+      "sha256": "ea2a976b8a8b9be436d9a5477be84ba18b7cc7c05ffcaabc10d8154ed69f5b0f"
+    },
+    "run.log": {
+      "bytes": 9591,
+      "sha256": "983f47d791f3d917d01c39883618f41c618c71aad73b30a79ce0672fa0a2e580"
+    },
+    "topology_incident.png": {
+      "bytes": 10939,
+      "sha256": "fef36cdeeb3f7170c4a6755a052bd1d87ad82df61dfd459b890967e633c750db"
+    }
+  }
+}
